@@ -7,6 +7,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="خاطرجمع">
+    <meta name="description" content="اپ مالی شخصی برای مدیریت خرج و دخل، بایگانی ماهانه، قرض و قسط.">
+    <meta property="og:title" content="خاطرجمع | مدیریت مالی شخصی">
+    <meta property="og:description" content="اپ مالی شخصی برای مدیریت خرج و دخل، بایگانی ماهانه، قرض و قسط.">
     <title>خاطرجمع | مدیریت مالی شخصی</title>
 
     <!-- فونت فارسی وزیرمتن -->
@@ -3312,6 +3315,12 @@
                     <i data-lucide="lock-open" id="privacy-icon" class="w-4 h-4"></i>
                 </button>
 
+                <!-- تغییر تم (حالت روز و شب) -->
+                <button onclick="toggleTheme()" id="header-theme-btn" title="حالت شب" aria-label="تغییر تم روز و شب" aria-pressed="false"
+                    class="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-amber-500 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">
+                    <i data-lucide="moon" id="header-theme-icon" class="w-4 h-4"></i>
+                </button>
+
                 <!-- منو: تم، اکسل، پشتیبان و بازیابی -->
                 <button onclick="openMenu()" id="menu-btn" title="منو" aria-label="منو"
                     class="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">
@@ -3879,15 +3888,27 @@
         function applyTheme() {
             const html = document.documentElement;
             const icon = document.getElementById('theme-icon');
+            const headerIcon = document.getElementById('header-theme-icon');
+            const headerBtn = document.getElementById('header-theme-btn');
             const metaTheme = document.getElementById('meta-theme-color');
 
             if (appState.theme === 'dark') {
                 html.classList.add('dark');
                 if (icon) icon.setAttribute('data-lucide', 'sun');
+                if (headerIcon) headerIcon.setAttribute('data-lucide', 'sun');
+                if (headerBtn) {
+                    headerBtn.setAttribute('aria-pressed', 'true');
+                    headerBtn.title = 'حالت روز';
+                }
                 if (metaTheme) metaTheme.setAttribute('content', '#0f172a');
             } else {
                 html.classList.remove('dark');
                 if (icon) icon.setAttribute('data-lucide', 'moon');
+                if (headerIcon) headerIcon.setAttribute('data-lucide', 'moon');
+                if (headerBtn) {
+                    headerBtn.setAttribute('aria-pressed', 'false');
+                    headerBtn.title = 'حالت شب';
+                }
                 if (metaTheme) metaTheme.setAttribute('content', '#0d9488');
             }
             lucide.createIcons();
