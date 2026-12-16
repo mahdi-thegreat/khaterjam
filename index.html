@@ -2077,7 +2077,7 @@
   .active\:bg-slate-100:active {
     background-color: var(--color-slate-100);
   }
-  @media (width >= 40rem) {
+  @container apk (width >= 40rem) {
     .sm\:inline {
       display: inline;
     }
@@ -2151,7 +2151,7 @@
       line-height: var(--tw-leading, var(--text-xs--line-height));
     }
   }
-  @media (width >= 48rem) {
+  @container apk (width >= 48rem) {
     .md\:col-span-3 {
       grid-column: span 3 / span 3;
     }
@@ -2177,7 +2177,7 @@
       padding-bottom: calc(var(--spacing) * 10);
     }
   }
-  @media (width >= 64rem) {
+  @container apk (width >= 64rem) {
     .lg\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -3284,9 +3284,147 @@
             .flame-lit, .flame-risk, .streak-glow, .streak-pop { animation: none; }
             .streak-panel, .streak-backdrop { transition: none; }
         }
+        /* ===== نقشه بازار (تابلو بورس) سرفصل‌های خرج ===== */
+        .treemap-board {
+            position: relative;
+            width: 100%;
+            height: 440px;
+            border-radius: 1.5rem;
+            padding: 4px;
+            background: rgba(226, 232, 240, 0.78);
+            border: 1px solid rgba(203, 213, 225, 0.9);
+            overflow: hidden;
+        }
+        .dark .treemap-board {
+            background: rgba(15, 23, 42, 0.92);
+            border-color: rgba(51, 65, 85, 0.85);
+        }
+        @container apk (width >= 40rem) {
+            .treemap-board { height: 480px; padding: 5px; }
+        }
+        .treemap-canvas {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .treemap-slot {
+            position: absolute;
+            padding: 2.5px;
+            box-sizing: border-box;
+        }
+        @container apk (width >= 40rem) {
+            .treemap-slot { padding: 3px; }
+        }
+        .treemap-tile {
+            width: 100%;
+            height: 100%;
+            border-radius: 0.9rem;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: stretch;
+            text-align: right;
+            line-height: 1.25;
+            cursor: pointer;
+            transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+        .treemap-tile:hover {
+            filter: brightness(1.07);
+            z-index: 2;
+        }
+        .treemap-tile:active {
+            transform: scale(0.985);
+        }
+        .treemap-tile-active {
+            text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+        }
+        .treemap-tile-zero {
+            background: rgba(255, 255, 255, 0.94);
+            color: #334155;
+            border: 1px solid rgba(203, 213, 225, 0.8);
+            box-shadow: none;
+        }
+        .dark .treemap-tile-zero {
+            background: rgba(30, 41, 59, 0.85);
+            color: #cbd5e1;
+            border-color: rgba(71, 85, 105, 0.65);
+        }
+        .treemap-tile-over {
+            box-shadow: inset 0 0 0 2px #fbbf24, inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+        .treemap-pad-lg { padding: 0.75rem; }
+        .treemap-pad-md { padding: 0.625rem; }
+        .treemap-pad-sm { padding: 0.375rem; }
+        @container apk (width >= 40rem) {
+            .treemap-pad-lg { padding: 1rem; }
+            .treemap-pad-md { padding: 0.75rem; }
+            .treemap-pad-sm { padding: 0.5rem; }
+        }
+        .treemap-tile-active .tm-muted { color: rgba(255, 255, 255, 0.85); }
+        .treemap-tile-active .tm-subtle { color: rgba(255, 255, 255, 0.72); }
+        .treemap-tile-zero .tm-muted { color: #64748b; }
+        .treemap-tile-zero .tm-subtle { color: #94a3b8; }
+        .dark .treemap-tile-zero .tm-muted { color: #94a3b8; }
+        .dark .treemap-tile-zero .tm-subtle { color: #64748b; }
+        .tm-track-active { background: rgba(15, 23, 42, 0.25); }
+        /* ===== پوسته پیش‌نمایش موبایل (APK) در دسکتاپ و نمایش تمام‌صفحه روی گوشی ===== */
+        #apk-viewport {
+            container: apk / inline-size;
+            width: 100%;
+            min-height: 100dvh;
+        }
+        #apk-scroll {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+        @media (min-width: 540px) {
+            body:not(.native-apk) {
+                background: radial-gradient(circle at 50% 0%, #f1f5f9 0%, #dbe4ee 100%);
+                min-height: 100dvh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                overflow: hidden;
+            }
+            .dark body:not(.native-apk) {
+                background: radial-gradient(circle at 50% 0%, #0f172a 0%, #020617 100%);
+            }
+            body:not(.native-apk) #apk-viewport {
+                width: 412px;
+                max-width: 100%;
+                height: min(852px, calc(100dvh - 32px));
+                min-height: 0;
+                position: relative;
+                overflow: hidden;
+                transform: translateZ(0);
+                border-radius: 36px;
+                border: 7px solid #1e293b;
+                box-shadow: 0 28px 65px -16px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(148, 163, 184, 0.25);
+                background: #f8fafc;
+            }
+            .dark body:not(.native-apk) #apk-viewport {
+                border-color: #334155;
+                box-shadow: 0 32px 72px -16px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(71, 85, 105, 0.4);
+                background: #020617;
+            }
+            body:not(.native-apk) #apk-scroll {
+                height: 100%;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col pb-24 md:pb-10 selection:bg-teal-500 selection:text-white">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 selection:bg-teal-500 selection:text-white">
+<div id="apk-viewport">
+<div id="apk-scroll" class="pb-24 md:pb-10">
 
     <!-- هدر اصلی اپلیکیشن -->
     <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors">
@@ -3366,6 +3504,7 @@
     <main id="main-container" class="flex-1 max-w-5xl w-full mx-auto px-4 pt-5 sm:pt-6 space-y-6">
         <!-- رندر پویا توسط جاوااسکریپت -->
     </main>
+</div>
 
     <!-- نوار ناوبری پایین صفحه مخصوص موبایل (ثابت) -->
     <nav class="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-30 liquid-glass rounded-[28px] px-1.5 py-1.5 grid grid-cols-5 gap-0.5">
@@ -3584,6 +3723,7 @@
     </div>
 
     <div id="toast-box" class="fixed top-20 left-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
+</div>
 
     <script>
         // ذخیره‌ساز امن: اگر localStorage در دسترس نباشد، برنامه با حافظه موقت ادامه می‌دهد
@@ -4100,6 +4240,26 @@
                 csvContent, 'text/csv;charset=utf-8;', 'فایل اکسل (CSV) با موفقیت دانلود شد.');
         }
 
+        function getApkScroller() {
+            const el = document.getElementById('apk-scroll');
+            if (!el) return null;
+            const ov = getComputedStyle(el).overflowY;
+            return (ov === 'auto' || ov === 'scroll') ? el : null;
+        }
+        function getAppScrollTop() {
+            const s = getApkScroller();
+            return s ? s.scrollTop : window.scrollY;
+        }
+        function setAppScrollTop(y, smooth) {
+            const s = getApkScroller();
+            if (s) s.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' });
+            else window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' });
+        }
+        function getAppViewportWidth() {
+            const vp = document.getElementById('apk-viewport');
+            return vp ? vp.clientWidth : window.innerWidth;
+        }
+
         // =========================================================================
         // ۵. مسیریابی و ناوبری بین تب‌ها
         // =========================================================================
@@ -4116,8 +4276,7 @@
             const token = ++navTransitionToken;
 
             if (!container || !lastViewKey || newKey === lastViewKey || reduce || !container.animate) {
-                if (newKey === lastViewKey) window.scrollTo({ top: 0, behavior: 'smooth' });
-                else window.scrollTo(0, 0);
+                setAppScrollTop(0, newKey === lastViewKey);
                 renderView();
                 return;
             }
@@ -4126,7 +4285,7 @@
                 { duration: 130, easing: 'ease-in', fill: 'forwards' }
             );
             out.onfinish = () => {
-                if (token === navTransitionToken) { window.scrollTo(0, 0); renderView(); }
+                if (token === navTransitionToken) { setAppScrollTop(0, false); renderView(); }
                 out.cancel();
             };
         }
@@ -4166,7 +4325,17 @@
             bubble.style.transform = to;
             navBubblePos = { x, y };
         }
-        window.addEventListener('resize', () => updateNavBubble(false));
+        let lastTreemapWide = getAppViewportWidth() >= 640;
+        window.addEventListener('resize', () => {
+            updateNavBubble(false);
+            const isWideNow = getAppViewportWidth() >= 640;
+            if (isWideNow !== lastTreemapWide) {
+                lastTreemapWide = isWideNow;
+                if (typeof route !== 'undefined' && route.tab === 'expenses' && !route.expenseCatId) {
+                    renderView();
+                }
+            }
+        });
 
         function updateTabsUI() {
             const tabs = ['home', 'expenses', 'incomes', 'monthly', 'debts'];
@@ -4270,7 +4439,7 @@
             // بازسازی داخل همان صفحه (مثل تغییر خرج/دخل یا فیلتر): بدون پرش، بدون تکرار انیمیشن ورود، با همان جای اسکرول
             const viewKey = route.tab + ':' + (route.expenseCatId || '');
             const sameView = viewKey === lastViewKey;
-            const prevY = window.scrollY;
+            const prevY = getAppScrollTop();
 
             if (route.tab === 'home') {
                 container.innerHTML = renderDebtReminderBanner() + renderHomeTab();
@@ -4289,7 +4458,7 @@
             lastViewKey = viewKey;
             if (sameView) {
                 container.querySelectorAll('.fade-in').forEach(el => el.classList.remove('fade-in'));
-                window.scrollTo(0, prevY);
+                setAppScrollTop(prevY, false);
             }
 
             lucide.createIcons();
@@ -5337,50 +5506,232 @@
             renderView();
         }
 
+        // الگوریتم نقشه بازار (تابلو بورس): تقسیم بازگشتی متوازن از راست به چپ
+        // طوری که هیچ سرفصلی (وقتی بیش از یک سرفصل وجود دارد) به‌تنهایی یک ردیف کامل را اشغال نکند
+        function computeSquarifiedTreemap(items, x, y, w, h) {
+            const valid = items
+                .filter(it => it.weight > 0)
+                .slice()
+                .sort((a, b) => b.weight - a.weight);
+            if (!valid.length || w <= 0 || h <= 0) return [];
+
+            const totalWeight = valid.reduce((s, it) => s + it.weight, 0);
+            const totalArea = w * h;
+            const nodes = valid.map(it => ({ ...it, area: (it.weight / totalWeight) * totalArea }));
+            const result = [];
+
+            function partition(list, rx, ry, rw, rh, isRoot) {
+                if (list.length === 1) {
+                    result.push({ ...list[0], x: rx, y: ry, w: rw, h: rh });
+                    return;
+                }
+                const total = list.reduce((s, n) => s + n.area, 0);
+                if (list.length === 2) {
+                    const verticalCut = isRoot || (rw >= rh * 0.72);
+                    const r0 = total > 0 ? list[0].area / total : 0.5;
+                    if (verticalCut) {
+                        const w0 = rw * r0;
+                        partition([list[0]], rx + rw - w0, ry, w0, rh, false);
+                        partition([list[1]], rx, ry, rw - w0, rh, false);
+                    } else {
+                        const h0 = rh * r0;
+                        partition([list[0]], rx, ry, rw, h0, false);
+                        partition([list[1]], rx, ry + h0, rw, rh - h0, false);
+                    }
+                    return;
+                }
+
+                // در ریشه (یا وقتی عرض کافی است) برش عمودی انجام می‌شود تا هیچ بخشی یک ردیف کامل را نگیرد
+                const verticalCut = isRoot || (rw >= rh * 0.85);
+                let bestK = 1;
+                let bestDiff = Infinity;
+                let acc = 0;
+                for (let k = 1; k < list.length; k++) {
+                    acc += list[k - 1].area;
+                    const rem = total - acc;
+                    const diff = Math.abs(acc - rem);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        bestK = k;
+                    }
+                }
+
+                const groupA = list.slice(0, bestK);
+                const groupB = list.slice(bestK);
+                const areaA = groupA.reduce((s, n) => s + n.area, 0);
+                const ratioA = total > 0 ? areaA / total : 0.5;
+
+                if (verticalCut) {
+                    const wA = rw * ratioA;
+                    partition(groupA, rx + rw - wA, ry, wA, rh, false);
+                    partition(groupB, rx, ry, rw - wA, rh, false);
+                } else {
+                    const hA = rh * ratioA;
+                    partition(groupA, rx, ry, rw, hA, false);
+                    partition(groupB, rx, ry + hA, rw, rh - hA, false);
+                }
+            }
+
+            partition(nodes, x, y, w, h, true);
+            return result;
+        }
+
         // =========================================================================
-        // ۷. تب ۲: گزارش خرج‌ها (نمای کلی ۶ کارت + صفحه اختصاصی هر سرفصل)
+        // ۷. تب ۲: گزارش خرج‌ها (تابلو بورس / نقشه حرارتی سرفصل‌ها + صفحه اختصاصی هر سرفصل)
         // =========================================================================
         function renderExpensesOverviewPage() {
             const totalExpense = appState.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
             const totalCount = appState.transactions.filter(t => t.type === 'expense').length;
+            const hasAnyExpense = totalExpense > 0;
 
-            const cardsHtml = EXPENSE_CATEGORIES.map(cat => {
+            const catStats = EXPENSE_CATEGORIES.map(cat => {
                 const entries = appState.transactions.filter(t => t.type === 'expense' && t.category === cat.id);
                 const spent = entries.reduce((s, t) => s + t.amount, 0);
                 const limit = appState.limits[cat.id] || 0;
                 const isOver = limit > 0 && spent > limit;
                 const rawPercent = limit > 0 ? Math.round((spent / limit) * 100) : 0;
                 const barWidth = Math.min(100, rawPercent);
-
+                const sharePct = hasAnyExpense ? Math.round((spent / totalExpense) * 100) : 0;
                 const color = FLOW_COLORS[cat.id] || '#94a3b8';
-                const barColor = isOver ? '#f59e0b' : color;
+                const weight = hasAnyExpense
+                    ? (spent > 0 ? Math.max(spent, totalExpense * 0.08) : totalExpense * 0.065)
+                    : 1;
 
-                return `
-                    <div onclick="navigateTo('expenses', '${cat.id}')"
-                        class="cursor-pointer rounded-2xl border overflow-hidden bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-soft hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-200 flex flex-col min-w-0">
-                        <div class="flex items-center gap-1.5 px-2.5 py-2" style="background:color-mix(in srgb, ${color} 14%, transparent);color:${color}">
-                            <i data-lucide="${cat.icon}" class="w-4 h-4 shrink-0"></i>
-                            <h3 class="font-extrabold text-xs sm:text-sm whitespace-nowrap truncate">${cat.name}</h3>
-                        </div>
-                        <div class="px-2.5 py-2.5 space-y-1.5 flex-1">
-                            <div>
-                                <div class="font-black text-[13px] sm:text-sm ${isOver ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'}">
-                                    ${formatNumber(spent)} <span class="text-[10px] font-medium">ریال</span>
+                return { cat, entries, spent, limit, isOver, rawPercent, barWidth, sharePct, color, weight };
+            });
+
+            const vpWidth = getAppViewportWidth();
+            const isWideBoard = vpWidth >= 640;
+            const boardW = isWideBoard ? 170 : 95;
+            const boardH = 100;
+            const approxBoardW = Math.max(280, Math.min(vpWidth, isWideBoard ? 980 : 412) - 42);
+            const approxBoardH = isWideBoard ? 480 : 440;
+            const layoutRects = computeSquarifiedTreemap(catStats, 0, 0, boardW, boardH);
+
+            const tilesHtml = layoutRects.map(r => {
+                const leftPct = ((r.x / boardW) * 100).toFixed(3);
+                const topPct = ((r.y / boardH) * 100).toFixed(3);
+                const widthPctNum = (r.w / boardW) * 100;
+                const heightPctNum = (r.h / boardH) * 100;
+
+                const tilePxW = (r.w / boardW) * approxBoardW;
+                const tilePxH = (r.h / boardH) * approxBoardH;
+                const isActive = r.spent > 0;
+                const isLarge = tilePxW >= 150 && tilePxH >= 140;
+                const isMedium = !isLarge && tilePxW >= 96 && tilePxH >= 84;
+                const padX = isLarge ? 14 : (isMedium ? 10 : 7);
+                const availW = Math.max(44, tilePxW - padX * 2);
+
+                const amtStr = formatNumber(r.spent);
+                const targetMaxFont = isLarge ? 20 : (isMedium ? 15 : 13);
+                const showInlineRial = availW >= (amtStr.length * 10.5 * 0.6 + 24);
+                const maxUnitExtra = showInlineRial ? 24 : 0;
+                const amtFontPx = Math.max(9.5, Math.min(targetMaxFont, Math.floor((availW - maxUnitExtra) / (Math.max(1, amtStr.length) * 0.62))));
+                const amtStyle = `font-size:${amtFontPx}px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;`;
+
+                const bgStyle = isActive
+                    ? `background:linear-gradient(155deg, ${r.color}, color-mix(in srgb, ${r.color} 78%, #0f172a));color:#ffffff;`
+                    : '';
+                const tileClasses = [
+                    'treemap-tile',
+                    isActive ? 'treemap-tile-active' : 'treemap-tile-zero',
+                    r.isOver ? 'treemap-tile-over' : ''
+                ].filter(Boolean).join(' ');
+
+                const tooltip = `${escapeHtml(r.cat.name)} — ${amtStr} ریال${isActive ? ` (${pctText(r.sharePct)})` : ''}`;
+
+                let innerHtml = '';
+                if (isLarge) {
+                    innerHtml = `
+                        <div class="flex items-start justify-between gap-2 min-w-0 w-full">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isActive ? 'bg-white/20 text-white' : ''}" ${!isActive ? `style="background:color-mix(in srgb, ${r.color} 15%, transparent);color:${r.color}"` : ''}>
+                                    <i data-lucide="${r.cat.icon}" class="w-4 h-4"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <h3 class="font-extrabold text-sm sm:text-base truncate leading-snug">${escapeHtml(r.cat.name)}</h3>
+                                    <span class="text-[11px] block tm-muted">${toPersianDigits(r.entries.length)} تراکنش</span>
                                 </div>
-                                <div class="text-[10px] text-slate-400">(${formatNumber(Math.floor(spent / 10))} تومان)</div>
                             </div>
-                            ${limit > 0 ? `
-                                <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                    <div class="h-full rounded-full transition-all duration-500" style="width:${barWidth}%;background:${barColor}"></div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${r.isOver ? `<span class="px-1.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black flex items-center gap-0.5" title="عبور از سقف مجاز"><i data-lucide="alert-triangle" class="w-3 h-3"></i></span>` : ''}
+                                ${isActive ? `<span class="px-2 py-0.5 rounded-lg bg-white/20 text-white text-[11px] font-black">${pctText(r.sharePct)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 min-w-0 w-full">
+                            <div>
+                                <div class="font-black" style="${amtStyle}">
+                                    ${amtStr}${showInlineRial ? ` <span class="text-[11px] font-semibold tm-muted">ریال</span>` : ''}
                                 </div>
-                                <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400">
-                                    <span class="truncate">سقف: ${formatNumber(limit)}</span>
-                                    <span class="shrink-0 font-bold ${isOver ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}">${pctText(rawPercent)}</span>
+                                <div class="text-[11px] tm-muted truncate">(${formatNumber(Math.floor(r.spent / 10))} تومان)</div>
+                            </div>
+                            ${r.limit > 0 ? `
+                                <div class="space-y-1">
+                                    <div class="w-full h-1.5 rounded-full overflow-hidden ${isActive ? 'tm-track-active' : 'bg-slate-200 dark:bg-slate-700'}">
+                                        <div class="h-full rounded-full transition-all duration-500" style="width:${r.barWidth}%;background:${r.isOver ? '#fbbf24' : (isActive ? '#ffffff' : r.color)}"></div>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-1 text-[10px] tm-muted">
+                                        <span class="truncate">سقف: ${formatNumber(r.limit)}</span>
+                                        <span class="shrink-0 font-extrabold ${r.isOver ? 'text-amber-300' : ''}">${pctText(r.rawPercent)}</span>
+                                    </div>
                                 </div>
                             ` : `
-                                <div class="text-[10px] text-slate-400">بدون سقف</div>
+                                <div class="text-[10px] tm-subtle">بدون سقف</div>
                             `}
                         </div>
+                    `;
+                } else if (isMedium) {
+                    innerHtml = `
+                        <div class="flex items-center justify-between gap-1.5 min-w-0 w-full">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${isActive ? 'bg-white/20 text-white' : ''}" ${!isActive ? `style="background:color-mix(in srgb, ${r.color} 15%, transparent);color:${r.color}"` : ''}>
+                                    <i data-lucide="${r.cat.icon}" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <h3 class="font-extrabold text-xs sm:text-sm truncate">${escapeHtml(r.cat.name)}</h3>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${r.isOver ? `<span class="w-4 h-4 rounded-md bg-amber-400 text-slate-950 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-3 h-3"></i></span>` : ''}
+                                ${isActive ? `<span class="px-1.5 py-0.5 rounded-md bg-white/20 text-white text-[10px] font-black">${pctText(r.sharePct)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="space-y-1 min-w-0 w-full">
+                            <div class="font-black" style="${amtStyle}">
+                                ${amtStr}${showInlineRial ? ` <span class="text-[10px] font-medium tm-muted">ریال</span>` : ''}
+                            </div>
+                            ${tilePxH >= 115 ? `<div class="text-[10px] tm-muted truncate">(${formatNumber(Math.floor(r.spent / 10))} تومان)</div>` : ''}
+                            ${r.limit > 0 ? `
+                                <div class="w-full h-1 rounded-full overflow-hidden ${isActive ? 'tm-track-active' : 'bg-slate-200 dark:bg-slate-700'}">
+                                    <div class="h-full rounded-full" style="width:${r.barWidth}%;background:${r.isOver ? '#fbbf24' : (isActive ? '#ffffff' : r.color)}"></div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                } else {
+                    innerHtml = `
+                        <div class="flex items-center justify-between gap-1 min-w-0 w-full">
+                            <div class="flex items-center gap-1 min-w-0">
+                                <i data-lucide="${r.cat.icon}" class="w-3.5 h-3.5 shrink-0" ${!isActive ? `style="color:${r.color}"` : ''}></i>
+                                <h3 class="font-extrabold text-[11px] sm:text-xs truncate">${escapeHtml(r.cat.name)}</h3>
+                            </div>
+                            ${r.isOver ? `<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>` : ''}
+                        </div>
+                        <div class="min-w-0 w-full">
+                            <div class="font-extrabold" style="${amtStyle}">
+                                ${amtStr}${showInlineRial ? ` <span class="text-[9px] font-medium tm-muted">ریال</span>` : ''}
+                            </div>
+                            ${isActive && tilePxH >= 68 ? `<span class="text-[9px] tm-muted font-bold block truncate">${pctText(r.sharePct)}</span>` : ''}
+                        </div>
+                    `;
+                }
+
+                const padClass = isLarge ? 'treemap-pad-lg' : (isMedium ? 'treemap-pad-md' : 'treemap-pad-sm');
+
+                return `
+                    <div class="treemap-slot" style="left:${leftPct}%;top:${topPct}%;width:${widthPctNum.toFixed(3)}%;height:${heightPctNum.toFixed(3)}%;">
+                        <button type="button" onclick="navigateTo('expenses', '${r.cat.id}')" title="${tooltip}"
+                            class="${tileClasses} ${padClass}" style="${bgStyle}">
+                            ${innerHtml}
+                        </button>
                     </div>
                 `;
             }).join('');
@@ -5405,9 +5756,11 @@
                         </div>
                     </div>
 
-                    <!-- گرید ۶ کارت سرفصل خرج -->
-                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-                        ${cardsHtml}
+                    <!-- تابلو بورس / نقشه سرفصل‌های خرج متناسب با مبلغ -->
+                    <div class="treemap-board shadow-soft" aria-label="نقشه سرفصل‌های خرج">
+                        <div class="treemap-canvas">
+                            ${tilesHtml}
+                        </div>
                     </div>
                 </div>
             `;
@@ -7689,6 +8042,7 @@
         // دکمهٔ «بازگشت» گوشی: اول پنجرهٔ باز بسته می‌شود، بعد به صفحهٔ اصلی برمی‌گردد، و در آخر برنامه به پس‌زمینه می‌رود
         function setupNativeApp() {
             if (!isNativeApp()) return;
+            document.body.classList.add('native-apk');
             const appPlugin = (window.Capacitor.Plugins || {}).App;
             if (!appPlugin) return;
             const isOpen = id => { const el = document.getElementById(id); return !!el && !el.classList.contains('hidden'); };
