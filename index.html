@@ -799,6 +799,9 @@
   .rounded-3xl {
     border-radius: var(--radius-3xl);
   }
+  .rounded-\[22px\] {
+    border-radius: 22px;
+  }
   .rounded-\[28px\] {
     border-radius: 28px;
   }
@@ -3144,6 +3147,9 @@
             font-family: 'Vazirmatn', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
+        /* پس‌زمینهٔ اصلی: کمی تیره‌تر از کارت‌های سفید تا از هم جدا شوند */
+        body.app-bg { background-color: #e6ebf1; }
+        .dark body.app-bg { background-color: var(--color-slate-950); }
         body {
             transition: background-color 0.25s ease, color 0.25s ease;
         }
@@ -3250,7 +3256,7 @@
             box-shadow: 0 8px 18px -6px rgba(0,0,0,0.6), inset 0 1.5px 0 rgba(255,255,255,0.40), inset 0 -3px 8px rgba(16,185,129,0.26);
         }
         /* حباب متحرک تب فعال */
-        .liquid-glass > .nav-bubble { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 1rem; pointer-events: none; will-change: transform; }
+        .liquid-glass > .nav-bubble { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 22px; /* = شعاع نوار (28px) منهای فاصلهٔ داخلی (6px)، تا لبه‌ها هم‌مرکز باشند */ pointer-events: none; will-change: transform; }
         @keyframes pillPop { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
         .liquid-glass button { transition: transform .25s cubic-bezier(.34,1.56,.64,1), background-color .2s ease, color .2s ease; }
         .liquid-glass button:active { transform: scale(.92); }
@@ -3425,7 +3431,7 @@
         .dark .wordmark-dot { fill: #5eead4; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 selection:bg-teal-500 selection:text-white">
+<body class="app-bg text-slate-800 dark:bg-slate-950 dark:text-slate-100 selection:bg-teal-500 selection:text-white">
 <div id="apk-viewport">
 <div id="apk-scroll" class="pb-24 md:pb-10">
 
@@ -3512,19 +3518,19 @@
     <!-- نوار ناوبری پایین صفحه مخصوص موبایل (ثابت) -->
     <nav class="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-30 liquid-glass rounded-[28px] px-1.5 py-1.5 grid grid-cols-5 gap-0.5">
         <span id="nav-bubble" class="nav-bubble liquid-pill" aria-hidden="true"></span>
-        <button onclick="navigateTo('home')" id="mob-tab-home" aria-label="صفحه اصلی" title="صفحه اصلی" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+        <button onclick="navigateTo('home')" id="mob-tab-home" aria-label="صفحه اصلی" title="صفحه اصلی" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
         </button>
-        <button onclick="navigateTo('expenses')" id="mob-tab-expenses" aria-label="گزارش خرج‌ها" title="گزارش خرج‌ها" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+        <button onclick="navigateTo('expenses')" id="mob-tab-expenses" aria-label="گزارش خرج‌ها" title="گزارش خرج‌ها" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="trending-down" class="w-6 h-6"></i>
         </button>
-        <button onclick="navigateTo('incomes')" id="mob-tab-incomes" aria-label="گزارش دخل‌ها" title="گزارش دخل‌ها" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+        <button onclick="navigateTo('incomes')" id="mob-tab-incomes" aria-label="گزارش دخل‌ها" title="گزارش دخل‌ها" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="trending-up" class="w-6 h-6"></i>
         </button>
-        <button onclick="navigateTo('monthly')" id="mob-tab-monthly" aria-label="گزارش ماهانه" title="گزارش ماهانه" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+        <button onclick="navigateTo('monthly')" id="mob-tab-monthly" aria-label="گزارش ماهانه" title="گزارش ماهانه" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="calendar-range" class="w-6 h-6"></i>
         </button>
-        <button onclick="navigateTo('debts')" id="mob-tab-debts" aria-label="قرض و قسط" title="قرض و قسط" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+        <button onclick="navigateTo('debts')" id="mob-tab-debts" aria-label="قرض و قسط" title="قرض و قسط" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="calendar-clock" class="w-6 h-6"></i>
         </button>
     </nav>
@@ -4315,10 +4321,12 @@
             const x = btn.offsetLeft, y = btn.offsetTop;
             const to = `translate(${x}px, ${y}px)`;
             const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (animate && navBubblePos && !reduce && (navBubblePos.x !== x) && bubble.animate) {
+            // حباب همیشه می‌لغزد؛ اگر «کاهش حرکت» در دستگاه روشن باشد، فقط لغزش ساده و بدون کش‌آمدن
+            if (animate && navBubblePos && (navBubblePos.x !== x) && bubble.animate) {
                 const from = `translate(${navBubblePos.x}px, ${navBubblePos.y}px)`;
                 const mid = `translate(${(navBubblePos.x + x) / 2}px, ${y}px)`;
-                bubble.animate([
+                if (reduce) bubble.animate([{ transform: from }, { transform: to }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)' });
+                else bubble.animate([
                     { transform: from + ' scale(1, 1)' },
                     { transform: mid + ' scale(1.28, 0.9)', offset: 0.45 },
                     { transform: to + ' scale(1.04, 0.98)', offset: 0.8 },
