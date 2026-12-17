@@ -3143,6 +3143,11 @@
     </script>
 
     <style>
+        /* دفتر روزی: چند کلاس که در Tailwind از پیش‌ساخته نبود */
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+        .bg-slate-400 { background-color: #94a3b8; }
+        .leading-loose { line-height: 2; }
+        .hover\:bg-amber-600:hover { background-color: #d97706; }
         * {
             font-family: 'Vazirmatn', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif;
             -webkit-tap-highlight-color: transparent;
@@ -3695,6 +3700,13 @@
         </div>
     </div>
 
+    <!-- پاپ‌آپ شیشه‌ای دفتر روزی (سؤال‌های آخر شب و گزارش ماه) -->
+    <div id="needs-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/35 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="روزی‌رسان خداست" onclick="closeNeedsModal()">
+        <div class="glass-panel modal-pop w-full max-w-lg max-h-[85vh] flex flex-col rounded-3xl overflow-hidden" onclick="event.stopPropagation()">
+            <div id="needs-modal-body" class="flex flex-col min-h-0"></div>
+        </div>
+    </div>
+
     <!-- منوی شیشه‌ای هدر -->
     <div id="menu-modal" class="fixed inset-0 z-40 hidden" role="dialog" aria-modal="true" aria-label="منو">
         <div id="menu-backdrop" class="streak-backdrop absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onclick="closeMenu()"></div>
@@ -3823,7 +3835,8 @@
             archives: [],            // آرشیو ماه‌های گذشته
             streak: { days: {} },    // شعله پیوستگی
             categories: null,        // سرفصل‌های ویرایش‌شده
-            privacy: false           // حالت حریم خصوصی
+            privacy: false,          // حالت حریم خصوصی
+            needs: { items: [], promptedIso: '', reportSeen: '' } // دفتر روزی
         };
 
         let route = { tab: 'home', expenseCatId: null };
@@ -3978,7 +3991,8 @@
                         debts: Array.isArray(parsed.debts) ? parsed.debts : [],
                         streak: (parsed.streak && parsed.streak.days) ? parsed.streak : { days: {} },
                         categories: parsed.categories || null,
-                        privacy: !!parsed.privacy
+                        privacy: !!parsed.privacy,
+                        needs: normNeeds(parsed.needs)
                     };
                 } catch (e) {
                     console.error('خطا در بازیابی داده‌ها:', e);
@@ -3998,6 +4012,7 @@
             navigateTo('home');
             appInitDone = true;
             initCloud();
+            setTimeout(maybePromptNeeds, 600);
         }
 
         function saveState() {
@@ -4176,7 +4191,8 @@
                                 debts: data.debts || [],
                                 streak: (data.streak && data.streak.days) ? data.streak : { days: {} },
                                 categories: data.categories || null,
-                                privacy: !!data.privacy
+                                privacy: !!data.privacy,
+                                needs: normNeeds(data.needs)
                             };
                             applyTheme();
                             loadCategoriesFromState();
@@ -4662,6 +4678,8 @@
                             </span>
                         </div>
                     ` : ''}
+
+                    ${renderNeedsSection()}
 
                     <!-- بخش دوم: داشبورد نمای کلی ماه جاری (خلوت و مدرن) -->
                     <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 sm:p-6 space-y-5">
@@ -6265,6 +6283,8 @@
                         </div>
                     </div>
 
+                    ${renderNeedsMonthCard()}
+
                     ${renderReviewSection()}
 
                     ${renderReviewReport(appState.transactions, false)}
@@ -7341,6 +7361,457 @@
         }
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDailyReview(); });
 
+        // =========================================================================
+        // دفتر روزی: «امروز می‌خواستم ... بخرم ولی پولش را نداشتم»
+        // آخر همان روز می‌پرسیم واقعاً ضروری بود یا نه، و برای ضروری‌ها آخر شبِ فردا می‌پرسیم پولش جور شد یا نه.
+        // آخر ماه گزارش می‌دهیم: چقدر نیاز واقعی جور شد، چقدر جور نشد، و چقدر اصلاً ضروری نبود.
+        // =========================================================================
+        const NEED_ASK_HOUR = 20; // «آخر شب» از ساعت ۸ شب حساب می‌شود
+        let needsModalMode = 'ask';
+        let needsReportMonth = '';
+
+        function normNeeds(n) {
+            n = (n && typeof n === 'object' && !Array.isArray(n)) ? n : {};
+            return {
+                items: Array.isArray(n.items) ? n.items : [],
+                promptedIso: n.promptedIso || '',
+                reportSeen: n.reportSeen || ''
+            };
+        }
+        function needsState() {
+            if (!appState.needs || !Array.isArray(appState.needs.items)) appState.needs = normNeeds(appState.needs);
+            return appState.needs;
+        }
+        function needAt(dayIso, plusDays) {
+            const d = dateFromIso(dayIso);
+            return new Date(d.getFullYear(), d.getMonth(), d.getDate() + plusDays, NEED_ASK_HOUR);
+        }
+        // وضعیت هر مورد: provided | unmet | not_essential (نهایی) یا ask_* (وقت سؤال است) یا wait_* (هنوز زود است)
+        function needStatus(n, now) {
+            now = now || new Date();
+            if (n.outcome === 'provided') return 'provided';
+            if (n.outcome === 'unmet') return 'unmet';
+            if (n.outcome === 'not_essential' || n.essential === false) return 'not_essential';
+            if (n.essential === true) return now >= needAt(n.dayIso, 1) ? 'ask_outcome' : 'wait_outcome';
+            // اگر بعد از ساعت ۸ شب ثبت شده، یک ساعت بعد می‌پرسیم
+            const due = Math.max(needAt(n.dayIso, 0).getTime(), (n.createdAt || 0) + 3600000);
+            return now.getTime() >= due ? 'ask_essential' : 'wait_essential';
+        }
+        function needsDue() {
+            const now = new Date();
+            return needsState().items.filter(n => needStatus(n, now).startsWith('ask_'));
+        }
+        function needDayWord(dayIso) {
+            const today = isoOf(new Date());
+            if (dayIso === today) return 'امروز';
+            if (dayIso === isoOf(addDays(new Date(), -1))) return 'دیروز';
+            try { return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long' }).format(dateFromIso(dayIso)); }
+            catch (e) { return dayIso; }
+        }
+        function needMonthName(key) {
+            const [y, m] = String(key).split('-').map(Number);
+            return (PERSIAN_MONTHS[m] || '') + ' ' + toPersianDigits(y || '');
+        }
+        function needsStats(items) {
+            const s = { provided: 0, unmet: 0, not_essential: 0, pending: 0, pc: 0, uc: 0, nc: 0, wc: 0 };
+            const now = new Date();
+            items.forEach(n => {
+                const st = needStatus(n, now);
+                const a = n.amount || 0;
+                if (st === 'provided') { s.provided += a; s.pc++; }
+                else if (st === 'unmet') { s.unmet += a; s.uc++; }
+                else if (st === 'not_essential') { s.not_essential += a; s.nc++; }
+                else { s.pending += a; s.wc++; }
+            });
+            s.realCount = s.pc + s.uc;
+            s.realPct = s.realCount ? Math.round((s.pc / s.realCount) * 100) : 0;
+            return s;
+        }
+
+        function submitNeed(e) {
+            e.preventDefault();
+            const titleEl = document.getElementById('need-title');
+            const amountEl = document.getElementById('need-amount');
+            const title = (titleEl.value || '').trim();
+            const amount = parseNumber(amountEl.value);
+            if (!title) { showToast('بنویس چه چیزی می‌خواستی بخری.', 'warning'); titleEl.focus(); return; }
+            if (!amount) { showToast('مبلغ تقریبی‌اش را هم بنویس.', 'warning'); amountEl.focus(); return; }
+            const today = getJalaliToday();
+            needsState().items.unshift({
+                id: 'need_' + Date.now(),
+                title, amount,
+                dayIso: isoOf(new Date()),
+                dateFa: today.dateFa,
+                monthKey: today.monthKey,
+                createdAt: Date.now()
+            });
+            saveState();
+            renderView();
+            showToast('ثبت شد. آخر شب ازت می‌پرسیم واقعاً ضروری بود یا نه.', 'success');
+        }
+
+        function deleteNeed(id) {
+            openConfirmModal('حذف از دفتر روزی', 'این مورد حذف شود؟', () => {
+                const ns = needsState();
+                ns.items = ns.items.filter(n => n.id !== id);
+                saveState();
+                renderView();
+            });
+        }
+
+        function answerNeed(id, answer) {
+            const n = needsState().items.find(x => x.id === id);
+            if (!n) return;
+            if (answer === 'essential') { n.essential = true; n.essentialAt = Date.now(); }
+            else if (answer === 'not_needed') { n.essential = false; n.essentialAt = Date.now(); }
+            else { n.outcome = answer; n.outcomeAt = Date.now(); }
+            saveState();
+            if (answer === 'provided') showToast('الحمدلله! روزی‌رسان خداست.', 'success');
+            renderNeedsModal(true);
+        }
+
+        const NEED_CHIP = {
+            wait_essential: ['امشب می‌پرسیم ضروری بود یا نه', 'text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800'],
+            ask_essential: ['منتظر جوابت: ضروری بود؟', 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40'],
+            wait_outcome: ['فردا شب می‌پرسیم پولش جور شد یا نه', 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/70'],
+            ask_outcome: ['منتظر جوابت: پولش جور شد؟', 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40'],
+            provided: ['پولش جور شد', 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'],
+            unmet: ['ضروری بود، جور نشد', 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60'],
+            not_essential: ['ضروری نبود', 'text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800']
+        };
+
+        // بخش «روزی‌رسان خداست» در صفحه اصلی
+        function renderNeedsSection() {
+            const ns = needsState();
+            const now = new Date();
+            const due = needsDue();
+            const monthKey = appState.currentMonthKey;
+            const monthItems = ns.items.filter(n => n.monthKey === monthKey);
+            const s = needsStats(monthItems);
+            // موارد باز (هر ماهی) + موارد بسته‌شدهٔ امروز و دیروز
+            const recentIso = isoOf(addDays(now, -1));
+            const shown = ns.items.filter(n => {
+                const st = needStatus(n, now);
+                return !['provided', 'unmet', 'not_essential'].includes(st) || n.dayIso >= recentIso;
+            }).slice(0, 6);
+
+            const rows = shown.map(n => {
+                const st = needStatus(n, now);
+                const [chip, chipCls] = NEED_CHIP[st];
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="font-bold text-slate-800 dark:text-white text-sm truncate">${escapeHtml(n.title)}</h4>
+                                <span class="text-[11px] text-slate-400 shrink-0">${needDayWord(n.dayIso)}</span>
+                            </div>
+                            <span class="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-lg ${chipCls}">${chip}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <div class="text-left ml-1">
+                                <span class="font-extrabold text-sm block text-slate-700 dark:text-slate-200">${formatNumber(n.amount)}</span>
+                                <span class="text-[10px] text-slate-400 block">${formatNumber(Math.floor(n.amount / 10))} تومان</span>
+                            </div>
+                            <button onclick="deleteNeed('${n.id}')" title="حذف" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-700 transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            return `
+                <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="hand-coins" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg">روزی‌رسان خداست</h2>
+                                <p class="text-xs text-slate-400 leading-relaxed">امروز چیزی می‌خواستی بخری و پولش نبود؟ اینجا بنویس.</p>
+                            </div>
+                        </div>
+                        ${monthItems.length ? `<button onclick="openNeedsReport()" class="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 px-3 py-2 rounded-xl transition-colors shrink-0">گزارش ماه</button>` : ''}
+                    </div>
+
+                    ${due.length ? `
+                        <button onclick="openNeedsAsk()" class="w-full text-right flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 dark:hover:bg-amber-950/60 border border-amber-300/80 dark:border-amber-800/80 transition-colors">
+                            <span class="flex items-center gap-3 min-w-0">
+                                <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="moon" class="w-5 h-5"></i></span>
+                                <span class="min-w-0">
+                                    <span class="block font-bold text-amber-900 dark:text-amber-300 text-xs sm:text-sm">${toPersianDigits(due.length)} سؤال آخر شب منتظر جوابت است</span>
+                                    <span class="block text-[11px] text-amber-800 dark:text-amber-400/90 mt-0.5">چند ثانیه بیشتر طول نمی‌کشد.</span>
+                                </span>
+                            </span>
+                            <span class="text-xs font-extrabold text-amber-800 dark:text-amber-300 flex items-center gap-1 shrink-0">جواب بده <i data-lucide="chevron-left" class="w-4 h-4"></i></span>
+                        </button>` : ''}
+
+                    <form onsubmit="submitNeed(event)" class="space-y-2.5">
+                        <input type="text" id="need-title" autocomplete="off" placeholder="مثلاً: کفش مدرسهٔ بچه"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none text-sm transition-all">
+                        <div>
+                            <div class="flex items-stretch gap-1.5">
+                                <div class="relative flex-1 min-w-0">
+                                    <input type="text" inputmode="numeric" id="need-amount" oninput="handleAmountFormat(this, 'need-toman-preview')" placeholder="مبلغ تقریبی"
+                                        class="w-full pl-11 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none text-sm font-extrabold text-left transition-all" dir="ltr">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">ریال</span>
+                                </div>
+                                <button type="button" onclick="appendZeros('need-amount', 6, 'need-toman-preview')" title="افزودن ۶ صفر (میلیون)"
+                                    class="px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950 text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-400 border border-slate-200 dark:border-slate-700 text-xs font-extrabold transition-colors shrink-0">+۰۰۰۰۰۰</button>
+                                <button type="submit" class="px-4 rounded-xl font-extrabold text-sm text-white bg-amber-500 hover:bg-amber-600 shadow-md transition-all flex items-center justify-center gap-1.5 shrink-0">
+                                    <i data-lucide="plus" class="w-4 h-4"></i><span>ثبت</span>
+                                </button>
+                            </div>
+                            <p id="need-toman-preview" class="text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-1">معادل ۰ تومان</p>
+                        </div>
+                    </form>
+                    ${rows ? `<div class="space-y-2.5">${rows}</div>` : ''}
+
+                    ${(s.pc + s.uc + s.nc) ? `
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/50 p-2.5">
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">جور شد</div>
+                                <div class="font-black text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm">${toPersianDigits(s.pc)} مورد</div>
+                            </div>
+                            <div class="rounded-2xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/50 p-2.5">
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">جور نشد</div>
+                                <div class="font-black text-rose-600 dark:text-rose-400 text-xs sm:text-sm">${toPersianDigits(s.uc)} مورد</div>
+                            </div>
+                            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-2.5">
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">ضروری نبود</div>
+                                <div class="font-black text-slate-600 dark:text-slate-300 text-xs sm:text-sm">${toPersianDigits(s.nc)} مورد</div>
+                            </div>
+                        </div>` : ''}
+                </section>`;
+        }
+
+        // کارت خلاصه در تب گزارش ماهانه
+        function renderNeedsMonthCard() {
+            const items = needsState().items.filter(n => n.monthKey === appState.currentMonthKey);
+            if (!items.length) return '';
+            const s = needsStats(items);
+            return `
+                <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-4 sm:p-5">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="hand-coins" class="w-5 h-5"></i></div>
+                            <div class="min-w-0">
+                                <h3 class="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">روزی‌رسان خداست</h3>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">${s.realCount ? `از ${toPersianDigits(s.realCount)} نیاز واقعی این ماه، ${toPersianDigits(s.pc)} تا جور شد.` : 'هنوز نتیجهٔ نیازهای این ماه معلوم نشده.'}</p>
+                            </div>
+                        </div>
+                        <button onclick="openNeedsReport()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition-colors shrink-0 shadow-sm">گزارش</button>
+                    </div>
+                </section>`;
+        }
+
+        // ----- پنجرهٔ سؤال‌های آخر شب و گزارش ماه -----
+        function showNeedsModal() {
+            const modal = document.getElementById('needs-modal');
+            if (!modal) return;
+            renderNeedsModal();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function openNeedsAsk() { needsModalMode = 'ask'; showNeedsModal(); }
+        function openNeedsReport(monthKey) {
+            needsModalMode = 'report';
+            needsReportMonth = monthKey || appState.currentMonthKey;
+            showNeedsModal();
+        }
+        function closeNeedsModal() {
+            const modal = document.getElementById('needs-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            renderView();
+            // بعد از جواب دادن به سؤال‌ها، اگر گزارش ماه قبل دیده نشده آن را نشان می‌دهیم
+            if (needsModalMode === 'ask') setTimeout(maybeShowNeedsMonthReport, 250);
+        }
+        function needsReportMonths() {
+            const keys = new Set(needsState().items.map(n => n.monthKey).filter(Boolean));
+            keys.add(appState.currentMonthKey);
+            return [...keys].sort();
+        }
+        function needsShiftMonth(delta) {
+            const keys = needsReportMonths();
+            const i = keys.indexOf(needsReportMonth) + delta;
+            if (i < 0 || i >= keys.length) return;
+            needsReportMonth = keys[i];
+            renderNeedsModal();
+        }
+
+        function renderNeedsModal(keepScroll) {
+            const body = document.getElementById('needs-modal-body');
+            if (!body) return;
+            const prevScroller = body.querySelector('[data-needs-scroll]');
+            const prevTop = (keepScroll && prevScroller) ? prevScroller.scrollTop : 0;
+            body.innerHTML = needsModalMode === 'ask' ? renderNeedsAsk() : renderNeedsReport();
+            lucide.createIcons();
+            const sc = body.querySelector('[data-needs-scroll]');
+            if (sc && prevTop) sc.scrollTop = prevTop;
+        }
+
+        function needsModalHeader(icon, title) {
+            return `
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-sm font-extrabold text-slate-800 dark:text-white flex items-center gap-1.5"><i data-lucide="${icon}" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i> ${title}</h2>
+                    <button onclick="closeNeedsModal()" aria-label="بستن" class="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/60 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>`;
+        }
+
+        function needAnswerBtn(id, answer, label, cls) {
+            return `<button onclick="answerNeed('${id}', '${answer}')" class="flex-1 px-3 py-2.5 rounded-xl text-xs font-extrabold transition-colors ${cls}">${label}</button>`;
+        }
+
+        function renderNeedsAsk() {
+            const now = new Date();
+            const due = needsDue();
+            const cards = due.map(n => {
+                const st = needStatus(n, now);
+                const what = `<strong class="text-slate-900 dark:text-white">«${escapeHtml(n.title)}»</strong> <span class="text-slate-400">(${formatNumber(n.amount)} ریال)</span>`;
+                const q = st === 'ask_essential'
+                    ? `${needDayWord(n.dayIso)} می‌خواستی ${what} را بخری. واقعاً ضروری بود یا نان شبت به آن وابسته نبود؟`
+                    : `${needDayWord(n.dayIso)} گفتی ${what} واقعاً ضروری است. پولش جور شد؟`;
+                const btns = st === 'ask_essential'
+                    ? needAnswerBtn(n.id, 'essential', 'واقعاً ضروری بود', 'bg-indigo-600 hover:bg-indigo-700 text-white')
+                      + needAnswerBtn(n.id, 'not_needed', 'ضروری نبود', 'bg-white/70 dark:bg-slate-800/70 hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700')
+                    : needAnswerBtn(n.id, 'provided', 'پولش جور شد', 'bg-emerald-600 hover:bg-emerald-700 text-white')
+                      + needAnswerBtn(n.id, 'unmet', 'ضروری بود، جور نشد', 'bg-rose-500 hover:bg-rose-600 text-white')
+                      + needAnswerBtn(n.id, 'not_essential', 'ضروری نبود، جور نشد', 'bg-white/70 dark:bg-slate-800/70 hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700');
+                return `
+                    <div class="rounded-2xl bg-white/50 dark:bg-slate-900/45 border border-white/60 dark:border-slate-700/60 p-3.5 space-y-3">
+                        <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${q}</p>
+                        <div class="flex ${st === 'ask_essential' ? '' : 'flex-col sm:flex-row'} gap-2">${btns}</div>
+                    </div>`;
+            }).join('');
+            return `
+                <div class="px-5 pt-4 pb-3 border-b border-white/50 dark:border-slate-700/50 shrink-0">
+                    ${needsModalHeader('moon', 'سؤال‌های آخر شب')}
+                </div>
+                <div data-needs-scroll class="overflow-y-auto px-5 py-3 space-y-2.5">
+                    ${due.length ? cards : `
+                        <div class="text-center py-10 space-y-2">
+                            <div class="w-12 h-12 rounded-2xl bg-white/60 dark:bg-slate-800/60 text-emerald-500 flex items-center justify-center mx-auto"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
+                            <h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">سؤالی باقی نمانده</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">آخر ماه گزارشش را می‌بینی.</p>
+                        </div>`}
+                </div>
+                <div class="px-5 py-3 border-t border-white/50 dark:border-slate-700/50 shrink-0 flex items-center justify-between gap-2">
+                    <button onclick="openNeedsReport()" class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline underline-offset-4">گزارش این ماه</button>
+                    <button onclick="closeNeedsModal()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition-colors">${due.length ? 'بعداً' : 'تمام'}</button>
+                </div>`;
+        }
+
+        function renderNeedsReport() {
+            const keys = needsReportMonths();
+            if (!keys.includes(needsReportMonth)) needsReportMonth = appState.currentMonthKey;
+            const idx = keys.indexOf(needsReportMonth);
+            const items = needsState().items.filter(n => n.monthKey === needsReportMonth);
+            const s = needsStats(items);
+            const total = s.provided + s.unmet + s.not_essential + s.pending;
+            const w = v => total ? (v / total) * 100 : 0;
+            const navBtn = (dir, enabled, icon) => `<button onclick="needsShiftMonth(${dir})" ${enabled ? '' : 'disabled'} aria-label="${dir < 0 ? 'ماه قبل' : 'ماه بعد'}" class="w-9 h-9 rounded-xl flex items-center justify-center border border-white/60 dark:border-slate-700/60 ${enabled ? 'bg-white/60 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200' : 'opacity-35 cursor-not-allowed text-slate-400'} transition-colors"><i data-lucide="${icon}" class="w-4 h-4"></i></button>`;
+            const now = new Date();
+
+            const group = (key, title, sub, amount, count, tone) => {
+                const list = items.filter(n => needStatus(n, now) === key || (key === 'pending' && needStatus(n, now).match(/^(ask|wait)_/)));
+                if (!count) return '';
+                return `
+                    <div class="rounded-2xl p-3.5 ${tone.box} space-y-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold ${tone.text}">${title}</div>
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${sub}</div>
+                            </div>
+                            <div class="text-left shrink-0">
+                                <div class="font-black text-sm ${tone.text}">${formatNumber(amount)} <span class="text-[10px] font-normal text-slate-500">ریال</span></div>
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">${toPersianDigits(count)} مورد • ${formatNumber(Math.floor(amount / 10))} تومان</div>
+                            </div>
+                        </div>
+                        <div>
+                            ${list.map(n => `
+                                <div class="flex items-center justify-between gap-2 text-[11px] py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                                    <span class="truncate text-slate-700 dark:text-slate-200 font-semibold">${escapeHtml(n.title)} <span class="text-slate-400 font-normal">${n.dateFa || ''}</span></span>
+                                    <span class="font-bold text-slate-600 dark:text-slate-300 shrink-0">${formatNumber(n.amount)}</span>
+                                </div>`).join('')}
+                        </div>
+                    </div>`;
+            };
+
+            const message = s.realCount
+                ? (s.uc === 0
+                    ? `${s.realCount === 1 ? 'نیاز واقعی‌ات' : 'همهٔ ' + toPersianDigits(s.realCount) + ' نیاز واقعی‌ات'} در این ماه جور شد. خدا به وعده‌اش عمل کرد.`
+                    : `از ${toPersianDigits(s.realCount)} نیاز واقعی‌ات، ${toPersianDigits(s.pc)} تا (${pctText(s.realPct)}) جور شد.`)
+                : (s.wc ? 'هنوز نتیجهٔ نیازهای این ماه معلوم نشده؛ آخر شب‌ها جواب سؤال‌ها را بده.' : '');
+
+            return `
+                <div class="px-5 pt-4 pb-3 border-b border-white/50 dark:border-slate-700/50 shrink-0 space-y-3">
+                    ${needsModalHeader('hand-coins', 'گزارش روزی')}
+                    <div class="flex items-center justify-between gap-2">
+                        ${navBtn(-1, idx > 0, 'chevron-right')}
+                        <div class="text-sm font-extrabold text-slate-900 dark:text-white">${needMonthName(needsReportMonth)}</div>
+                        ${navBtn(1, idx < keys.length - 1, 'chevron-left')}
+                    </div>
+                </div>
+                <div data-needs-scroll class="overflow-y-auto px-5 py-4 space-y-3">
+                    <div class="text-center space-y-1 py-1">
+                        <p class="text-base font-bold text-slate-800 dark:text-white leading-loose">وَمَا مِن دَابَّةٍ فِي الْأَرْضِ إِلَّا عَلَى اللَّهِ رِزْقُهَا</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">هیچ جنبنده‌ای در زمین نیست مگر این‌که روزی‌اش بر عهدهٔ خداست.<br><span class="text-[10px]">سورهٔ هود، آیهٔ ۶</span></p>
+                    </div>
+                    ${items.length ? `
+                        <div class="w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
+                            <div class="h-full bg-emerald-500" style="width:${w(s.provided)}%"></div>
+                            <div class="h-full bg-rose-500" style="width:${w(s.unmet)}%"></div>
+                            <div class="h-full bg-slate-400" style="width:${w(s.not_essential)}%"></div>
+                        </div>
+                        ${message ? `<p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-semibold text-center">${message}</p>` : ''}
+                        ${group('provided', 'واقعاً نیاز داشتی و جور شد', 'روزی‌اش رسید', s.provided, s.pc, { box: 'bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/50', text: 'text-emerald-700 dark:text-emerald-400' })}
+                        ${group('unmet', 'واقعاً نیاز داشتی و جور نشد', 'ضروری بود ولی پولش نرسید', s.unmet, s.uc, { box: 'bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/50', text: 'text-rose-600 dark:text-rose-400' })}
+                        ${group('not_essential', 'فکر می‌کردی نیاز داری', 'ولی واقعاً ضروری زندگی‌ات نبود', s.not_essential, s.nc, { box: 'bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60', text: 'text-slate-600 dark:text-slate-300' })}
+                        ${group('pending', 'هنوز معلوم نشده', 'منتظر جواب سؤال‌های آخر شب', s.pending, s.wc, { box: 'bg-white/50 dark:bg-slate-900/45 border border-white/60 dark:border-slate-700/60', text: 'text-slate-600 dark:text-slate-300' })}
+                    ` : `
+                        <div class="text-center py-8 space-y-2">
+                            <div class="w-12 h-12 rounded-2xl bg-white/60 dark:bg-slate-800/60 text-slate-400 flex items-center justify-center mx-auto"><i data-lucide="inbox" class="w-6 h-6"></i></div>
+                            <h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">در این ماه چیزی ثبت نشده</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">هر وقت چیزی لازم داشتی و پولش نبود، در صفحهٔ اصلی بنویس.</p>
+                        </div>`}
+                </div>
+                <div class="px-5 py-3 border-t border-white/50 dark:border-slate-700/50 shrink-0 flex justify-end">
+                    <button onclick="closeNeedsModal()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition-colors">بستن</button>
+                </div>`;
+        }
+
+        // آخر ماه: گزارش ماه قبل یک بار خودکار نشان داده می‌شود
+        function maybeShowNeedsMonthReport() {
+            const ns = needsState();
+            const cur = appState.currentMonthKey;
+            const past = [...new Set(ns.items.map(n => n.monthKey).filter(k => k && k < cur))].sort();
+            const last = past[past.length - 1];
+            if (!last || last <= ns.reportSeen) return false;
+            ns.reportSeen = last;
+            saveState();
+            openNeedsReport(last);
+            return true;
+        }
+
+        // سؤال‌های آخر شب: روزی یک بار وقتی اپ باز می‌شود خودکار می‌پرسیم
+        function maybePromptNeeds() {
+            const modal = document.getElementById('needs-modal');
+            if (modal && !modal.classList.contains('hidden')) return;
+            const ns = needsState();
+            const todayIso = isoOf(new Date());
+            if (needsDue().length && ns.promptedIso !== todayIso) {
+                ns.promptedIso = todayIso;
+                saveState();
+                openNeedsAsk();
+                return;
+            }
+            maybeShowNeedsMonthReport();
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && appInitDone) maybePromptNeeds(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNeedsModal(); });
+
         function openMenu() {
             const modal = document.getElementById('menu-modal');
             if (!modal) return;
@@ -7933,7 +8404,8 @@
                 debts: Array.isArray(parsed.debts) ? parsed.debts : [],
                 streak: (parsed.streak && parsed.streak.days) ? parsed.streak : { days: {} },
                 categories: parsed.categories || null,
-                privacy: !!parsed.privacy
+                privacy: !!parsed.privacy,
+                needs: normNeeds(parsed.needs)
             };
             applyTheme();
             loadCategoriesFromState();
@@ -8063,6 +8535,7 @@
                 ['cat-editor-modal', () => closeCatEditor()],
                 ['search-modal', () => closeSearchResults()],
                 ['review-modal', () => closeDailyReview()],
+                ['needs-modal', () => closeNeedsModal()],
                 ['streak-modal', () => closeStreak()],
                 ['menu-modal', () => closeMenu()]
             ];
