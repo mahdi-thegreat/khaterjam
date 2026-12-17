@@ -3270,6 +3270,23 @@
             border-color: rgba(255,255,255,0.20);
             box-shadow: 0 8px 18px -6px rgba(0,0,0,0.6), inset 0 1.5px 0 rgba(255,255,255,0.40), inset 0 -3px 8px rgba(16,185,129,0.26);
         }
+        /* تب دفتر روزی: حباب زرد */
+        .liquid-glass[data-tone="amber"] > .liquid-pill {
+            background:
+                linear-gradient(rgba(245,158,11,0.20), rgba(245,158,11,0.20)),
+                linear-gradient(180deg, rgba(255,255,255,0.80), rgba(255,255,255,0.36));
+            box-shadow:
+                0 8px 18px -6px rgba(217,119,6,0.46),
+                0 1px 3px rgba(120,53,15,0.12),
+                inset 0 1.5px 0 rgba(255,255,255,0.85),
+                inset 0 -3px 8px rgba(245,158,11,0.34);
+        }
+        .dark .liquid-glass[data-tone="amber"] > .liquid-pill {
+            background:
+                linear-gradient(rgba(245,158,11,0.24), rgba(245,158,11,0.24)),
+                linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06));
+            box-shadow: 0 8px 18px -6px rgba(0,0,0,0.6), inset 0 1.5px 0 rgba(255,255,255,0.40), inset 0 -3px 8px rgba(245,158,11,0.30);
+        }
         /* حباب متحرک تب فعال */
         .liquid-glass > .nav-bubble { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 22px; /* = شعاع نوار (28px) منهای فاصلهٔ داخلی (6px)، تا لبه‌ها هم‌مرکز باشند */ pointer-events: none; will-change: transform; }
         @keyframes pillPop { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
@@ -3508,6 +3525,10 @@
                     <i data-lucide="trending-down" class="w-4 h-4"></i>
                     گزارش خرج‌ها
                 </button>
+                <button onclick="navigateTo('needs')" id="desk-tab-needs" class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                    <i data-lucide="hand-coins" class="w-4 h-4"></i>
+                    دفتر روزی
+                </button>
                 <button onclick="navigateTo('incomes')" id="desk-tab-incomes" class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
                     <i data-lucide="trending-up" class="w-4 h-4"></i>
                     گزارش دخل‌ها
@@ -3519,10 +3540,6 @@
                 <button onclick="navigateTo('debts')" id="desk-tab-debts" class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
                     <i data-lucide="calendar-clock" class="w-4 h-4"></i>
                     قرض و قسط
-                </button>
-                <button onclick="navigateTo('needs')" id="desk-tab-needs" class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
-                    <i data-lucide="hand-coins" class="w-4 h-4"></i>
-                    دفتر روزی
                 </button>
             </div>
         </div>
@@ -3543,6 +3560,9 @@
         <button onclick="navigateTo('expenses')" id="mob-tab-expenses" aria-label="گزارش خرج‌ها" title="گزارش خرج‌ها" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="trending-down" class="w-6 h-6"></i>
         </button>
+        <button onclick="navigateTo('needs')" id="mob-tab-needs" aria-label="دفتر روزی" title="دفتر روزی" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+            <i data-lucide="hand-coins" class="w-6 h-6"></i>
+        </button>
         <button onclick="navigateTo('incomes')" id="mob-tab-incomes" aria-label="گزارش دخل‌ها" title="گزارش دخل‌ها" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="trending-up" class="w-6 h-6"></i>
         </button>
@@ -3551,9 +3571,6 @@
         </button>
         <button onclick="navigateTo('debts')" id="mob-tab-debts" aria-label="قرض و قسط" title="قرض و قسط" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="calendar-clock" class="w-6 h-6"></i>
-        </button>
-        <button onclick="navigateTo('needs')" id="mob-tab-needs" aria-label="دفتر روزی" title="دفتر روزی" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
-            <i data-lucide="hand-coins" class="w-6 h-6"></i>
         </button>
     </nav>
 
@@ -4397,10 +4414,12 @@
                 }
                 if (mobBtn) {
                     mobBtn.className = isActive
-                        ? 'flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300 transition-colors'
+                        ? 'flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-extrabold transition-colors ' + (t === 'needs' ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-800 dark:text-emerald-300')
                         : 'flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all';
                 }
             });
+            const navEl = document.querySelector('nav.liquid-glass');
+            if (navEl) navEl.dataset.tone = route.tab === 'needs' ? 'amber' : '';
             updateNavBubble(true);
             segLayout(true);
         }
