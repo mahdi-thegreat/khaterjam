@@ -3705,6 +3705,12 @@
                     <button onclick="closeMenu()" aria-label="بستن" class="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/60 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
 
+                <button onclick="closeMenu(); openReminders();" id="reminders-menu-btn" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white/50 dark:bg-slate-900/40 border border-white/60 dark:border-slate-700/60 hover:bg-white/80 dark:hover:bg-slate-800/60 transition-colors text-right">
+                    <span class="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0"><i data-lucide="bell-ring" class="w-5 h-5"></i></span>
+                    <span class="flex-1 min-w-0"><span class="block font-bold text-sm text-slate-900 dark:text-white">یادآوری‌ها</span><span class="block text-[11px] text-slate-500 dark:text-slate-400">اعلان در ساعتی که خودت تعیین می‌کنی</span></span>
+                    <span id="reminders-count-badge" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-violet-500 text-white text-[11px] font-black items-center justify-center"></span>
+                </button>
+
                 <button onclick="toggleTheme()" id="theme-toggle-btn" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white/50 dark:bg-slate-900/40 border border-white/60 dark:border-slate-700/60 hover:bg-white/80 dark:hover:bg-slate-800/60 transition-colors text-right">
                     <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-slate-800 text-amber-500 dark:text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="moon" id="theme-icon" class="w-5 h-5"></i></span>
                     <span class="flex-1 min-w-0"><span class="block font-bold text-sm text-slate-900 dark:text-white">تغییر تم</span><span class="block text-[11px] text-slate-500 dark:text-slate-400">جابه‌جایی بین حالت روشن و تاریک</span></span>
@@ -3727,6 +3733,41 @@
                 </label>
 
                 <p id="cloud-status" class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 px-1 pt-1">ذخیره‌سازی: در حال اتصال...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- پنجرهٔ یادآوری‌ها -->
+    <div id="rem-modal" class="fixed inset-0 z-40 hidden" role="dialog" aria-modal="true" aria-label="یادآوری‌ها">
+        <div class="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onclick="closeReminders()"></div>
+        <div class="glass-panel absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-[2rem] max-h-[88vh] overflow-y-auto" style="padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);">
+            <div class="px-5 pt-4 pb-2 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-slate-800 dark:text-white">یادآوری‌ها</h2>
+                    <button onclick="closeReminders()" aria-label="بستن" class="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/60 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+
+                <form onsubmit="submitReminder(event)" class="space-y-2 p-3 rounded-2xl bg-white/50 dark:bg-slate-900/40 border border-white/60 dark:border-slate-700/60">
+                    <input id="rem-title" type="text" maxlength="80" required placeholder="مثلاً: ثبت خرج‌های امروز" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-violet-400">
+                    <div class="flex gap-2">
+                        <input id="rem-time" type="time" required value="20:00" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-violet-400" dir="ltr">
+                        <select id="rem-repeat" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-violet-400">
+                            <option value="daily">هر روز</option>
+                            <option value="once">فقط یک بار</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold transition-colors">افزودن یادآوری</button>
+                </form>
+
+                <div id="rem-list" class="space-y-2"></div>
+                <p id="rem-note" class="text-[11px] leading-5 text-slate-500 dark:text-slate-400 px-1"></p>
+
+                <div id="quickadd-box" class="hidden p-3 rounded-2xl bg-white/50 dark:bg-slate-900/40 border border-white/60 dark:border-slate-700/60">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <span class="flex-1 min-w-0"><span class="block font-bold text-sm text-slate-900 dark:text-white">اعلان سنجاق‌شدهٔ ثبت سریع خرج</span><span class="block text-[11px] leading-5 text-slate-500 dark:text-slate-400">در پردهٔ اعلان گوشی می‌ماند. روی «خرج» بزن، مثلاً «نان ۵۰ هزار» بنویس و بفرست؛ بدون باز کردن برنامه.</span></span>
+                        <input type="checkbox" id="quickadd-toggle" onchange="toggleQuickAdd(this.checked)" class="w-5 h-5 accent-violet-600 shrink-0">
+                    </label>
+                </div>
             </div>
         </div>
     </div>
@@ -3779,10 +3820,18 @@
                 ]
             };
 
-            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
             const manifestLink = document.createElement('link');
             manifestLink.rel = 'manifest';
-            manifestLink.href = URL.createObjectURL(manifestBlob);
+            const onWeb = /^https?:$/.test(location.protocol) && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            if (onWeb) {
+                // نسخهٔ وب/آیفون: مانیفست واقعی + آیکون ۱۸۰ برای «Add to Home Screen» + سرویس‌ورکر
+                manifestLink.href = '/manifest.webmanifest';
+                appleLink.href = '/resources/icon-180.png';
+                if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+            } else {
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+            }
             document.head.appendChild(manifestLink);
         })();
 
@@ -3978,6 +4027,7 @@
                         debts: Array.isArray(parsed.debts) ? parsed.debts : [],
                         streak: (parsed.streak && parsed.streak.days) ? parsed.streak : { days: {} },
                         categories: parsed.categories || null,
+                        reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
                         privacy: !!parsed.privacy
                     };
                 } catch (e) {
@@ -4176,6 +4226,7 @@
                                 debts: data.debts || [],
                                 streak: (data.streak && data.streak.days) ? data.streak : { days: {} },
                                 categories: data.categories || null,
+                                reminders: Array.isArray(data.reminders) ? data.reminders : [],
                                 privacy: !!data.privacy
                             };
                             applyTheme();
@@ -7933,6 +7984,7 @@
                 debts: Array.isArray(parsed.debts) ? parsed.debts : [],
                 streak: (parsed.streak && parsed.streak.days) ? parsed.streak : { days: {} },
                 categories: parsed.categories || null,
+                reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
                 privacy: !!parsed.privacy
             };
             applyTheme();
@@ -8064,6 +8116,7 @@
                 ['search-modal', () => closeSearchResults()],
                 ['review-modal', () => closeDailyReview()],
                 ['streak-modal', () => closeStreak()],
+                ['rem-modal', () => closeReminders()],
                 ['menu-modal', () => closeMenu()]
             ];
             appPlugin.addListener('backButton', () => {
@@ -8075,7 +8128,208 @@
             });
         }
 
-        window.addEventListener('DOMContentLoaded', () => { setupNativeApp(); initApp(); startHadithRotation(); });
+
+        // =========================================================================
+        // یادآوری‌ها (اعلان در ساعت دلخواه) و اعلان سنجاق‌شدهٔ ثبت سریع خرج
+        // =========================================================================
+        function nativePlugin(name) { return isNativeApp() ? ((window.Capacitor.Plugins || {})[name] || null) : null; }
+        function remList() { if (!Array.isArray(appState.reminders)) appState.reminders = []; return appState.reminders; }
+        function remFmtTime(r) { return toPersianDigits(String(r.hour).padStart(2, '0') + ':' + String(r.minute).padStart(2, '0')); }
+        function remNextFire(hour, minute) {
+            const d = new Date(); d.setHours(hour, minute, 0, 0);
+            if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+            return d.getTime();
+        }
+
+        function openReminders() {
+            const m = document.getElementById('rem-modal'); if (!m) return;
+            renderReminders();
+            m.classList.remove('hidden');
+            refreshQuickAddUI();
+        }
+        function closeReminders() { const m = document.getElementById('rem-modal'); if (m) m.classList.add('hidden'); }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReminders(); });
+
+        function renderReminders() {
+            const list = remList();
+            const box = document.getElementById('rem-list'); if (!box) return;
+            box.innerHTML = list.length ? list.map(r => `
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/50 dark:bg-slate-900/40 border border-white/60 dark:border-slate-700/60 ${r.enabled ? '' : 'opacity-60'}">
+                    <span class="text-base font-black text-violet-600 dark:text-violet-400 tabular-nums" dir="ltr">${remFmtTime(r)}</span>
+                    <span class="flex-1 min-w-0"><span class="block text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(r.title)}</span><span class="block text-[11px] text-slate-500 dark:text-slate-400">${r.repeat === 'daily' ? 'هر روز' : (r.enabled ? 'یک بار' : 'یک بار (انجام شد)')}</span></span>
+                    <input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="toggleReminder('${r.id}', this.checked)" class="w-5 h-5 accent-violet-600" aria-label="فعال">
+                    <button onclick="deleteReminder('${r.id}')" aria-label="حذف" class="p-1.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>`).join('') : '<p class="text-xs text-slate-500 dark:text-slate-400 text-center py-3">هنوز یادآوری‌ای نداری.</p>';
+            const note = document.getElementById('rem-note');
+            if (note) {
+                if (isNativeApp()) note.textContent = 'اعلان‌ها حتی وقتی برنامه بسته است می‌رسند.';
+                else if (!('Notification' in window)) note.textContent = 'این مرورگر از اعلان پشتیبانی نمی‌کند.';
+                else note.textContent = 'در نسخهٔ وب، اعلان فقط وقتی می‌رسد که برنامه باز یا در پس‌زمینه باشد. برای اعلان وقتی برنامه کاملاً بسته است، نسخهٔ اندروید را نصب کن.' + (/iPhone|iPad/.test(navigator.userAgent) && !window.navigator.standalone ? ' روی آیفون اول برنامه را با «Add to Home Screen» به صفحهٔ اصلی اضافه کن.' : '');
+            }
+            updateRemBadge();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateRemBadge() {
+            const b = document.getElementById('reminders-count-badge'); if (!b) return;
+            const n = remList().filter(r => r.enabled).length;
+            b.textContent = toPersianDigits(n);
+            b.classList.toggle('hidden', n === 0);
+            b.classList.toggle('flex', n > 0);
+        }
+
+        async function ensureNotifPermission() {
+            const LN = nativePlugin('LocalNotifications');
+            try {
+                if (LN) {
+                    let p = await LN.checkPermissions();
+                    if (p.display !== 'granted') p = await LN.requestPermissions();
+                    return p.display === 'granted';
+                }
+                if (!('Notification' in window)) return false;
+                if (Notification.permission === 'granted') return true;
+                if (Notification.permission === 'denied') return false;
+                return (await Notification.requestPermission()) === 'granted';
+            } catch (e) { return false; }
+        }
+
+        async function submitReminder(e) {
+            e.preventDefault();
+            const title = document.getElementById('rem-title').value.trim();
+            const [hour, minute] = (document.getElementById('rem-time').value || '20:00').split(':').map(Number);
+            const repeat = document.getElementById('rem-repeat').value;
+            if (!title) return;
+            const ok = await ensureNotifPermission();
+            if (!ok) showToast('اجازهٔ اعلان داده نشد؛ از تنظیمات گوشی یا مرورگر فعالش کن.', 'warning');
+            remList().push({
+                id: 'rem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                nid: (Date.now() % 1000000000) + Math.floor(Math.random() * 1000),
+                title, hour, minute, repeat, enabled: true,
+                fireAt: repeat === 'once' ? remNextFire(hour, minute) : null
+            });
+            document.getElementById('rem-title').value = '';
+            saveState(); renderReminders(); syncReminders();
+            showToast('یادآوری ذخیره شد.', 'success');
+        }
+
+        function toggleReminder(id, on) {
+            const r = remList().find(x => x.id === id); if (!r) return;
+            r.enabled = on;
+            if (on && r.repeat === 'once') r.fireAt = remNextFire(r.hour, r.minute);
+            if (on) ensureNotifPermission();
+            saveState(); renderReminders(); syncReminders();
+        }
+        function deleteReminder(id) {
+            appState.reminders = remList().filter(x => x.id !== id);
+            saveState(); renderReminders(); syncReminders();
+        }
+
+        // اعلان‌های برنامه‌ریزی‌شدهٔ اندروید را با فهرست فعلی هم‌گام می‌کند
+        async function syncReminders() {
+            const LN = nativePlugin('LocalNotifications');
+            if (!LN) return;
+            try {
+                try { await LN.createChannel({ id: 'reminders', name: 'یادآوری‌ها', importance: 4, vibration: true }); } catch (e) { /* ignore */ }
+                const pend = await LN.getPending();
+                if (pend.notifications && pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+                const items = remList().filter(r => r.enabled).map(r => ({
+                    id: r.nid, title: 'خاطرجمع', body: r.title, channelId: 'reminders',
+                    schedule: r.repeat === 'daily'
+                        ? { on: { hour: r.hour, minute: r.minute }, allowWhileIdle: true }
+                        : { at: new Date(r.fireAt), allowWhileIdle: true }
+                })).filter(n => !n.schedule.at || n.schedule.at.getTime() > Date.now());
+                if (items.length) await LN.schedule({ notifications: items });
+            } catch (e) { console.warn('schedule reminders', e); }
+        }
+
+        // نسخهٔ وب: وقتی صفحه باز است، سر ساعت اعلان می‌دهد
+        async function fireWebReminder(r) {
+            showToast('⏰ ' + r.title, 'info');
+            try {
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+                const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+                if (reg && reg.showNotification) await reg.showNotification('خاطرجمع', { body: r.title, icon: '/resources/icon-192.png', tag: r.id, lang: 'fa', dir: 'rtl' });
+                else new Notification('خاطرجمع', { body: r.title, tag: r.id, lang: 'fa', dir: 'rtl' });
+            } catch (e) { /* ignore */ }
+        }
+        function webReminderTick() {
+            if (isNativeApp()) return;
+            const now = new Date(), key = now.toDateString();
+            let dirty = false;
+            remList().forEach(r => {
+                if (!r.enabled) return;
+                if (r.repeat === 'daily') {
+                    const due = new Date(); due.setHours(r.hour, r.minute, 0, 0);
+                    if (now >= due && r.lastFired !== key) { r.lastFired = key; dirty = true; if (now - due < 6 * 3600 * 1000) fireWebReminder(r); }
+                } else if (r.fireAt && now.getTime() >= r.fireAt) {
+                    r.enabled = false; dirty = true;
+                    if (now.getTime() - r.fireAt < 6 * 3600 * 1000) fireWebReminder(r);
+                }
+            });
+            if (dirty) { saveState(); renderReminders(); }
+        }
+
+        // ثبت سریع خرج از اعلان سنجاق‌شده (فقط اندروید)
+        async function refreshQuickAddUI() {
+            const QA = nativePlugin('QuickAdd');
+            const box = document.getElementById('quickadd-box'); if (!box) return;
+            box.classList.toggle('hidden', !QA);
+            if (!QA) return;
+            try { document.getElementById('quickadd-toggle').checked = (await QA.isEnabled()).enabled; } catch (e) { /* ignore */ }
+        }
+        async function toggleQuickAdd(on) {
+            const QA = nativePlugin('QuickAdd'); if (!QA) return;
+            if (on && !(await ensureNotifPermission())) {
+                document.getElementById('quickadd-toggle').checked = false;
+                showToast('برای اعلان سنجاق‌شده باید اجازهٔ اعلان بدهی.', 'warning');
+                return;
+            }
+            try { on ? await QA.enable() : await QA.disable(); } catch (e) { console.warn('quickadd', e); }
+        }
+        async function drainQuickAdd() {
+            const QA = nativePlugin('QuickAdd'); if (!QA) return;
+            let items = [];
+            try { items = (await QA.drain()).items || []; } catch (e) { return; }
+            let added = 0;
+            for (const text of items) {
+                const prevType = activeFormType; activeFormType = 'expense';
+                const p = smartParse(text);
+                activeFormType = prevType;
+                if (!(p.amountRial > 0)) { showToast('مبلغی در «' + text + '» پیدا نشد؛ مثل «نان ۵۰ هزار» بنویس.', 'warning'); continue; }
+                const today = getJalaliToday();
+                checkMonthRollover(today);
+                const category = p.category && EXPENSE_CATEGORIES.some(c => c.id === p.category) ? p.category : catFallbackId('expense');
+                const catObj = EXPENSE_CATEGORIES.find(c => c.id === category);
+                appState.transactions.unshift({
+                    id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    type: 'expense',
+                    title: (p.title || '').trim() || (catObj ? catObj.name : text),
+                    amount: p.amountRial, category, description: 'ثبت‌شده از اعلان',
+                    dateFa: today.dateFa, dateEn: today.dateEn, createdAt: Date.now()
+                });
+                markStreakDay('tx');
+                added++;
+            }
+            if (added) { saveState(); renderView(); showToast(toPersianDigits(added) + ' خرج از اعلان ثبت شد.', 'success'); }
+        }
+
+        function initReminders() {
+            // یادآوری‌های «یک‌بار» که زمانشان گذشته خاموش می‌شوند
+            let dirty = false;
+            remList().forEach(r => { if (r.enabled && r.repeat === 'once' && r.fireAt && r.fireAt < Date.now() - 60000) { r.enabled = false; dirty = true; } });
+            if (dirty) saveState();
+            updateRemBadge();
+            if (isNativeApp()) {
+                syncReminders(); drainQuickAdd();
+                const appPlugin = (window.Capacitor.Plugins || {}).App;
+                if (appPlugin) appPlugin.addListener('resume', () => { drainQuickAdd(); syncReminders(); });
+            } else {
+                setInterval(webReminderTick, 15000); webReminderTick();
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) webReminderTick(); });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => { setupNativeApp(); initApp(); startHadithRotation(); initReminders(); });
     </script>
 </body>
 </html>

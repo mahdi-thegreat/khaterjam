@@ -9,6 +9,15 @@ app.disable('x-powered-by');
 
 app.use('/resources', express.static(path.join(__dirname, 'resources')));
 
+app.get('/sw.js', (_req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/javascript').sendFile(path.join(__dirname, 'sw.js'));
+});
+
+app.get('/manifest.webmanifest', (_req, res) => {
+  res.type('application/manifest+json').sendFile(path.join(__dirname, 'manifest.webmanifest'));
+});
+
 app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
