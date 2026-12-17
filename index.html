@@ -3143,11 +3143,20 @@
     </script>
 
     <style>
+        /* باز شدن فرم ثبت تراکنش از بالا به پایین */
+        .form-reveal { display: grid; grid-template-rows: 1fr; animation: formRevealRows .42s cubic-bezier(.2,.8,.2,1); }
+        .form-reveal-in { overflow: hidden; min-height: 0; animation: formRevealFade .42s ease-out; }
+        @keyframes formRevealRows { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+        @keyframes formRevealFade { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .form-reveal, .form-reveal-in { animation: none; } }
         /* دفتر روزی: چند کلاس که در Tailwind از پیش‌ساخته نبود */
         .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
         .bg-slate-400 { background-color: #94a3b8; }
         .leading-loose { line-height: 2; }
         .hover\:bg-amber-600:hover { background-color: #d97706; }
+        .hover\:text-amber-600:hover { color: #d97706; }
+        .dark\:hover\:text-amber-400:where(.dark, .dark *):hover { color: #fbbf24; }
+        .leading-4 { line-height: 1rem; }
         * {
             font-family: 'Vazirmatn', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif;
             -webkit-tap-highlight-color: transparent;
@@ -4369,7 +4378,7 @@
             tabs.forEach(t => {
                 const deskBtn = document.getElementById(`desk-tab-${t}`);
                 const mobBtn = document.getElementById(`mob-tab-${t}`);
-                const isActive = route.tab === t;
+                const isActive = (route.tab === 'needs' ? 'home' : route.tab) === t;
 
                 if (deskBtn) {
                     deskBtn.dataset.segActive = String(isActive);
@@ -4480,6 +4489,8 @@
                 container.innerHTML = renderMonthlyTab();
             } else if (route.tab === 'debts') {
                 container.innerHTML = renderDebtsTab();
+            } else if (route.tab === 'needs') {
+                container.innerHTML = renderNeedsPage();
             }
 
             lastViewKey = viewKey;
@@ -4593,7 +4604,7 @@
                                 </button>
                             </div>
 
-                            ${homeFormOpen ? `
+                            ${homeFormOpen ? `<div class="${homeFormAnim ? 'form-reveal' : ''}"><div class="${homeFormAnim ? 'form-reveal-in' : ''} space-y-4">
                             <div class="flex justify-end">
                                 <button type="button" onclick="closeHomeForm()" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"><i data-lucide="x" class="w-3.5 h-3.5"></i>بستن فرم</button>
                             </div>
@@ -4651,7 +4662,7 @@
                                     <span>ثبت ${activeFormType === 'expense' ? 'خرج' : 'دخل'}</span>
                                 </button>
                             </div>
-                            ` : ''}
+                            </div></div>` : ''}
                         </form>
                     </section>
 
@@ -5002,10 +5013,13 @@
 
         // فرم «ثبت تراکنش جدید» به‌طور پیش‌فرض بسته است و با ضربه روی «خرج» یا «دخل» باز می‌شود
         let homeFormOpen = false;
+        let homeFormAnim = false;
         function setFormType(type) {
             activeFormType = type;
+            homeFormAnim = !homeFormOpen;   // فقط وقتی تازه باز می‌شود انیمیشن دارد
             homeFormOpen = true;
             renderView();
+            homeFormAnim = false;
             const t = document.getElementById('tx-title');
             if (t) t.focus({ preventScroll: true });
         }
@@ -7400,22 +7414,10 @@
             not_essential: ['ضروری نبود', 'text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800']
         };
 
-        // بخش «روزی‌رسان خداست» در صفحه اصلی
-        function renderNeedsSection() {
-            const ns = needsState();
+        // ردیف‌های لیست دفتر روزی
+        function needsRowsHtml(list) {
             const now = new Date();
-            const due = needsDue();
-            const monthKey = appState.currentMonthKey;
-            const monthItems = ns.items.filter(n => n.monthKey === monthKey);
-            const s = needsStats(monthItems);
-            // موارد باز (هر ماهی) + موارد بسته‌شدهٔ امروز و دیروز
-            const recentIso = isoOf(addDays(now, -1));
-            const shown = ns.items.filter(n => {
-                const st = needStatus(n, now);
-                return !['provided', 'unmet', 'not_essential'].includes(st) || n.dayIso >= recentIso;
-            }).slice(0, 6);
-
-            const rows = shown.map(n => {
+            return list.map(n => {
                 const st = needStatus(n, now);
                 const [chip, chipCls] = NEED_CHIP[st];
                 return `
@@ -7438,33 +7440,28 @@
                         </div>
                     </div>`;
             }).join('');
+        }
 
+        // صفحهٔ اصلی: فقط یک کادر ساده برای ثبت + میان‌بر به صفحهٔ روزی‌رسان خداست
+        function renderNeedsSection() {
+            const dueCount = needsDue().length;
             return `
-                <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 sm:p-6 space-y-4">
+                <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 sm:p-6 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                                 <i data-lucide="hand-coins" class="w-5 h-5"></i>
                             </div>
                             <div class="min-w-0">
-                                <h2 class="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg">روزی‌رسان خداست</h2>
-                                <p class="text-xs text-slate-400 leading-relaxed">امروز چیزی می‌خواستی بخری و پولش نبود؟ اینجا بنویس.</p>
+                                <h2 class="font-extrabold text-slate-900 dark:text-white text-base">روزی‌رسان خداست</h2>
+                                <p class="text-xs text-slate-400 leading-relaxed">چیزی می‌خواستی بخری و پولش نبود؟</p>
                             </div>
                         </div>
-                        ${monthItems.length ? `<button onclick="openNeedsReport()" class="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 px-3 py-2 rounded-xl transition-colors shrink-0">گزارش ماه</button>` : ''}
+                        <button onclick="navigateTo('needs')" class="relative text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 px-3 py-2 rounded-xl transition-colors shrink-0 flex items-center gap-1">
+                            دفتر روزی <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            ${dueCount ? `<span class="absolute -top-1.5 -left-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black leading-4 text-center">${toPersianDigits(dueCount)}</span>` : ''}
+                        </button>
                     </div>
-
-                    ${due.length ? `
-                        <button onclick="openNeedsAsk()" class="w-full text-right flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 dark:hover:bg-amber-950/60 border border-amber-300/80 dark:border-amber-800/80 transition-colors">
-                            <span class="flex items-center gap-3 min-w-0">
-                                <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="moon" class="w-5 h-5"></i></span>
-                                <span class="min-w-0">
-                                    <span class="block font-bold text-amber-900 dark:text-amber-300 text-xs sm:text-sm">${toPersianDigits(due.length)} سؤال آخر شب منتظر جوابت است</span>
-                                    <span class="block text-[11px] text-amber-800 dark:text-amber-400/90 mt-0.5">چند ثانیه بیشتر طول نمی‌کشد.</span>
-                                </span>
-                            </span>
-                            <span class="text-xs font-extrabold text-amber-800 dark:text-amber-300 flex items-center gap-1 shrink-0">جواب بده <i data-lucide="chevron-left" class="w-4 h-4"></i></span>
-                        </button>` : ''}
 
                     <form onsubmit="submitNeed(event)" class="space-y-2.5">
                         <input type="text" id="need-title" autocomplete="off" placeholder="مثلاً: کفش مدرسهٔ بچه"
@@ -7485,24 +7482,80 @@
                             <p id="need-toman-preview" class="text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-1">معادل ۰ تومان</p>
                         </div>
                     </form>
-                    ${rows ? `<div class="space-y-2.5">${rows}</div>` : ''}
-
-                    ${(s.pc + s.uc + s.nc) ? `
-                        <div class="grid grid-cols-3 gap-2 text-center">
-                            <div class="rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/50 p-2.5">
-                                <div class="text-[10px] text-slate-500 dark:text-slate-400">جور شد</div>
-                                <div class="font-black text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm">${toPersianDigits(s.pc)} مورد</div>
-                            </div>
-                            <div class="rounded-2xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/50 p-2.5">
-                                <div class="text-[10px] text-slate-500 dark:text-slate-400">جور نشد</div>
-                                <div class="font-black text-rose-600 dark:text-rose-400 text-xs sm:text-sm">${toPersianDigits(s.uc)} مورد</div>
-                            </div>
-                            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-2.5">
-                                <div class="text-[10px] text-slate-500 dark:text-slate-400">ضروری نبود</div>
-                                <div class="font-black text-slate-600 dark:text-slate-300 text-xs sm:text-sm">${toPersianDigits(s.nc)} مورد</div>
-                            </div>
-                        </div>` : ''}
                 </section>`;
+        }
+
+        // صفحهٔ جداگانهٔ روزی‌رسان خداست
+        function renderNeedsPage() {
+            const ns = needsState();
+            const now = new Date();
+            const due = needsDue();
+            const monthItems = ns.items.filter(n => n.monthKey === appState.currentMonthKey);
+            const s = needsStats(monthItems);
+            const isOpen = n => /^(ask|wait)_/.test(needStatus(n, now));
+            const openItems = ns.items.filter(isOpen);
+            const closedItems = monthItems.filter(n => !isOpen(n));
+            const statCard = (label, count, amount, box, text) => `
+                <div class="rounded-2xl ${box} p-2.5 text-center">
+                    <div class="text-[10px] text-slate-500 dark:text-slate-400">${label}</div>
+                    <div class="font-black ${text} text-sm">${toPersianDigits(count)} <span class="text-[10px] font-semibold">مورد</span></div>
+                    <div class="text-[10px] text-slate-500 dark:text-slate-400">${formatNumber(Math.floor(amount / 10))} تومان</div>
+                </div>`;
+            return `
+                <div class="fade-in space-y-5">
+                    <div class="flex items-center justify-between">
+                        <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2.5 rounded-xl shadow-2xs transition-colors">
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            بازگشت به صفحه اصلی
+                        </button>
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">${appState.currentMonthName}</span>
+                    </div>
+
+                    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="hand-coins" class="w-5 h-5"></i></div>
+                            <div>
+                                <h2 class="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg">روزی‌رسان خداست</h2>
+                                <p class="text-xs text-slate-400">خدا روزی نیازهای واقعی‌ات را می‌رساند.</p>
+                            </div>
+                        </div>
+                        <div class="text-center space-y-1 py-1">
+                            <p class="text-base font-bold text-slate-800 dark:text-white leading-loose">وَمَا مِن دَابَّةٍ فِي الْأَرْضِ إِلَّا عَلَى اللَّهِ رِزْقُهَا</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">سورهٔ هود، آیهٔ ۶</p>
+                        </div>
+                        ${due.length ? `
+                            <button onclick="openNeedsAsk()" class="w-full text-right flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 dark:hover:bg-amber-950/60 border border-amber-300/80 dark:border-amber-800/80 transition-colors">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="moon" class="w-5 h-5"></i></span>
+                                    <span class="min-w-0">
+                                        <span class="block font-bold text-amber-900 dark:text-amber-300 text-xs sm:text-sm">${toPersianDigits(due.length)} سؤال آخر شب منتظر جوابت است</span>
+                                        <span class="block text-[11px] text-amber-800 dark:text-amber-400/90 mt-0.5">چند ثانیه بیشتر طول نمی‌کشد.</span>
+                                    </span>
+                                </span>
+                                <span class="text-xs font-extrabold text-amber-800 dark:text-amber-300 flex items-center gap-1 shrink-0">جواب بده <i data-lucide="chevron-left" class="w-4 h-4"></i></span>
+                            </button>` : ''}
+                        ${(s.pc + s.uc + s.nc) ? `
+                            <div class="grid grid-cols-3 gap-2">
+                                ${statCard('جور شد', s.pc, s.provided, 'bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/50', 'text-emerald-600 dark:text-emerald-400')}
+                                ${statCard('جور نشد', s.uc, s.unmet, 'bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/50', 'text-rose-600 dark:text-rose-400')}
+                                ${statCard('ضروری نبود', s.nc, s.not_essential, 'bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60', 'text-slate-600 dark:text-slate-300')}
+                            </div>` : ''}
+                        <button onclick="openNeedsReport()" class="w-full px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-sm">گزارش کامل ${appState.currentMonthName}</button>
+                    </section>
+
+                    ${openItems.length ? `
+                        <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 space-y-3">
+                            <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">منتظر جواب</h3>
+                            <div class="space-y-2.5">${needsRowsHtml(openItems)}</div>
+                        </section>` : ''}
+
+                    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 space-y-3">
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-sm">نتیجهٔ این ماه</h3>
+                        ${closedItems.length
+                            ? `<div class="space-y-2.5">${needsRowsHtml(closedItems)}</div>`
+                            : `<p class="text-center py-6 text-slate-400 dark:text-slate-500 text-xs sm:text-sm">هنوز موردی در این ماه به نتیجه نرسیده است. هر وقت چیزی لازم داشتی و پولش نبود، در صفحهٔ اصلی بنویس.</p>`}
+                    </section>
+                </div>`;
         }
 
         // کارت خلاصه در تب گزارش ماهانه
