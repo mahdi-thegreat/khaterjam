@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -30,12 +31,12 @@ final class QuickAddNotifier {
             nm.createNotificationChannel(ch);
         }
 
-        RemoteInput input = new RemoteInput.Builder(KEY_TEXT).setLabel("مثلاً: نان ۵۰ هزار").build();
+        RemoteInput input = new RemoteInput.Builder(KEY_TEXT).setLabel("خرج جدیدت رو سریع اضافه کن").build();
         Intent addIntent = new Intent(c, QuickAddReceiver.class).setAction(ACTION_ADD).setPackage(c.getPackageName());
         int mutable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
         PendingIntent addPi = PendingIntent.getBroadcast(c, 1, addIntent, PendingIntent.FLAG_UPDATE_CURRENT | mutable);
         NotificationCompat.Action addAction = new NotificationCompat.Action.Builder(
-                R.drawable.ic_stat_quick_add, "خرج", addPi)
+                R.drawable.ic_stat_quick_add, "＋  خرج جدیدت رو سریع اضافه کن", addPi)
                 .addRemoteInput(input)
                 .setAllowGeneratedReplies(false)
                 .build();
@@ -46,7 +47,9 @@ final class QuickAddNotifier {
         Notification n = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_quick_add)
                 .setContentTitle("خاطرجمع")
-                .setContentText(status != null ? status : "خرج را اینجا بنویس: عنوان و مبلغ")
+                .setContentText(status != null ? status : "مثلاً: نان ۵۰ هزار")
+                .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.drawable.quick_add_logo))
+                .setColor(0xFF0D9488)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
