@@ -4581,18 +4581,22 @@
                             <!-- سگمنت کنترل انتخاب نوع تراکنش (خرج / دخل) -->
                             <div id="seg-home-type" data-seg class="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl max-w-sm">
                                 <span class="seg-bubble" aria-hidden="true"></span>
-                                <button type="button" onclick="setFormType('expense')" data-seg-active="${activeFormType === 'expense'}" data-seg-color="#f43f5e"
-                                    class="py-2.5 px-4 rounded-xl text-sm font-extrabold transition-colors flex items-center justify-center gap-2 ${activeFormType === 'expense' ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">
+                                <button type="button" onclick="setFormType('expense')" data-seg-active="${homeFormOpen && activeFormType === 'expense'}" data-seg-color="#f43f5e"
+                                    class="py-2.5 px-4 rounded-xl text-sm font-extrabold transition-colors flex items-center justify-center gap-2 ${(homeFormOpen && activeFormType === 'expense') ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">
                                     <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
                                     خرج
                                 </button>
-                                <button type="button" onclick="setFormType('income')" data-seg-active="${activeFormType === 'income'}" data-seg-color="#059669"
-                                    class="py-2.5 px-4 rounded-xl text-sm font-extrabold transition-colors flex items-center justify-center gap-2 ${activeFormType === 'income' ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">
+                                <button type="button" onclick="setFormType('income')" data-seg-active="${homeFormOpen && activeFormType === 'income'}" data-seg-color="#059669"
+                                    class="py-2.5 px-4 rounded-xl text-sm font-extrabold transition-colors flex items-center justify-center gap-2 ${(homeFormOpen && activeFormType === 'income') ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">
                                     <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
                                     دخل
                                 </button>
                             </div>
 
+                            ${homeFormOpen ? `
+                            <div class="flex justify-end">
+                                <button type="button" onclick="closeHomeForm()" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"><i data-lucide="x" class="w-3.5 h-3.5"></i>بستن فرم</button>
+                            </div>
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
                                 <!-- فیلد عنوان با پیشنهاد خودکار سرفصل -->
                                 <div class="md:col-span-4">
@@ -4647,6 +4651,7 @@
                                     <span>ثبت ${activeFormType === 'expense' ? 'خرج' : 'دخل'}</span>
                                 </button>
                             </div>
+                            ` : ''}
                         </form>
                     </section>
 
@@ -4995,8 +5000,17 @@
             </section>`;
         }
 
+        // فرم «ثبت تراکنش جدید» به‌طور پیش‌فرض بسته است و با ضربه روی «خرج» یا «دخل» باز می‌شود
+        let homeFormOpen = false;
         function setFormType(type) {
             activeFormType = type;
+            homeFormOpen = true;
+            renderView();
+            const t = document.getElementById('tx-title');
+            if (t) t.focus({ preventScroll: true });
+        }
+        function closeHomeForm() {
+            homeFormOpen = false;
             renderView();
         }
 
@@ -5437,6 +5451,7 @@
                 showToast('دخل جدید با موفقیت ثبت شد.', 'success');
             }
 
+            homeFormOpen = false;
             renderView();
         }
 
