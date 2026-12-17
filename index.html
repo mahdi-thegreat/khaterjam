@@ -3157,6 +3157,7 @@
         .hover\:text-amber-600:hover { color: #d97706; }
         .dark\:hover\:text-amber-400:where(.dark, .dark *):hover { color: #fbbf24; }
         .leading-4 { line-height: 1rem; }
+        .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
         * {
             font-family: 'Vazirmatn', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif;
             -webkit-tap-highlight-color: transparent;
@@ -3495,7 +3496,7 @@
             <p id="hadith-text" class="whitespace-nowrap text-slate-400/70 dark:text-slate-500/80 transition-opacity duration-700" style="font-size:min(10px,2.6vw)"></p>
         </div>
 
-        <!-- نوار ناوبری دسکتاپ (۴ تب اصلی) -->
+        <!-- نوار ناوبری دسکتاپ (تب‌های اصلی) -->
         <div class="hidden md:block bg-slate-100/70 dark:bg-slate-900/50 border-t border-slate-200/70 dark:border-slate-800">
             <div id="seg-desk-nav" data-seg class="max-w-5xl mx-auto px-4 py-2 flex items-center gap-2">
                 <span class="seg-bubble" aria-hidden="true"></span>
@@ -3519,6 +3520,10 @@
                     <i data-lucide="calendar-clock" class="w-4 h-4"></i>
                     قرض و قسط
                 </button>
+                <button onclick="navigateTo('needs')" id="desk-tab-needs" class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                    <i data-lucide="hand-coins" class="w-4 h-4"></i>
+                    دفتر روزی
+                </button>
             </div>
         </div>
     </header>
@@ -3530,7 +3535,7 @@
 </div>
 
     <!-- نوار ناوبری پایین صفحه مخصوص موبایل (ثابت) -->
-    <nav class="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-30 liquid-glass rounded-[28px] px-1.5 py-1.5 grid grid-cols-5 gap-0.5">
+    <nav class="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-30 liquid-glass rounded-[28px] px-1.5 py-1.5 grid grid-cols-6 gap-0.5">
         <span id="nav-bubble" class="nav-bubble liquid-pill" aria-hidden="true"></span>
         <button onclick="navigateTo('home')" id="mob-tab-home" aria-label="صفحه اصلی" title="صفحه اصلی" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
@@ -3546,6 +3551,9 @@
         </button>
         <button onclick="navigateTo('debts')" id="mob-tab-debts" aria-label="قرض و قسط" title="قرض و قسط" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
             <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+        </button>
+        <button onclick="navigateTo('needs')" id="mob-tab-needs" aria-label="دفتر روزی" title="دفتر روزی" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-[22px] text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+            <i data-lucide="hand-coins" class="w-6 h-6"></i>
         </button>
     </nav>
 
@@ -4374,11 +4382,11 @@
         });
 
         function updateTabsUI() {
-            const tabs = ['home', 'expenses', 'incomes', 'monthly', 'debts'];
+            const tabs = ['home', 'expenses', 'incomes', 'monthly', 'debts', 'needs'];
             tabs.forEach(t => {
                 const deskBtn = document.getElementById(`desk-tab-${t}`);
                 const mobBtn = document.getElementById(`mob-tab-${t}`);
-                const isActive = (route.tab === 'needs' ? 'home' : route.tab) === t;
+                const isActive = route.tab === t;
 
                 if (deskBtn) {
                     deskBtn.dataset.segActive = String(isActive);
