@@ -4497,14 +4497,6 @@
         // =========================================================================
         function renderHomeTab() {
             const today = getJalaliToday();
-            const totalIncome = appState.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-            const totalExpense = appState.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-            const balance = totalIncome - totalExpense;
-
-            const ratioPercent = totalIncome > 0
-                ? Math.min(100, Math.round((totalExpense / totalIncome) * 100))
-                : (totalExpense > 0 ? 100 : 0);
-
             // بررسی سرفصل‌هایی که از سقف عبور کرده‌اند برای هشدار ملایم در صفحه اصلی
             const overLimitCats = EXPENSE_CATEGORIES.filter(cat => {
                 const limit = appState.limits[cat.id] || 0;
@@ -4680,93 +4672,6 @@
                     ` : ''}
 
                     ${renderNeedsSection()}
-
-                    <!-- بخش دوم: داشبورد نمای کلی ماه جاری (خلوت و مدرن) -->
-                    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 sm:p-6 space-y-5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                                    <i data-lucide="pie-chart" class="w-5 h-5"></i>
-                                </div>
-                                <div>
-                                    <h2 class="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg">نمای کلی ${appState.currentMonthName}</h2>
-                                    <p class="text-xs text-slate-400">خلاصه وضعیت مالی ماه جاری</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="navigateTo('expenses')" class="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-950 px-3 py-2 rounded-xl transition-colors">
-                                    تفکیک خرج‌ها
-                                </button>
-                                <button onclick="navigateTo('incomes')" class="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-950 px-3 py-2 rounded-xl transition-colors">
-                                    گزارش دخل‌ها
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- ۳ کارت آماری زیبا (ریال و تومان) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <!-- مجموع دخل -->
-                            <div onclick="navigateTo('incomes')" class="cursor-pointer rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 p-4 sm:p-5 hover:border-emerald-400 transition-all">
-                                <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">مجموع دخل ماه</span>
-                                    <div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                                    </div>
-                                </div>
-                                <div class="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
-                                    ${formatNumber(totalIncome)} <span class="text-xs font-semibold">ریال</span>
-                                </div>
-                                <div class="text-[11px] text-emerald-700/80 dark:text-emerald-400/70 mt-1">
-                                    معادل ${formatNumber(Math.floor(totalIncome / 10))} تومان
-                                </div>
-                            </div>
-
-                            <!-- مجموع خرج -->
-                            <div onclick="navigateTo('expenses')" class="cursor-pointer rounded-2xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 p-4 sm:p-5 hover:border-rose-400 transition-all">
-                                <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-rose-800 dark:text-rose-300">مجموع خرج ماه</span>
-                                    <div class="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-900/70 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-                                        <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
-                                    </div>
-                                </div>
-                                <div class="text-lg sm:text-xl font-black text-rose-600 dark:text-rose-400">
-                                    ${formatNumber(totalExpense)} <span class="text-xs font-semibold">ریال</span>
-                                </div>
-                                <div class="text-[11px] text-rose-700/80 dark:text-rose-400/70 mt-1">
-                                    معادل ${formatNumber(Math.floor(totalExpense / 10))} تومان
-                                </div>
-                            </div>
-
-                            <!-- تراز ماه -->
-                            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 p-4 sm:p-5">
-                                <div class="flex items-center justify-between mb-2">
-                                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300">تراز / مانده ماه</span>
-                                    <div class="w-8 h-8 rounded-xl ${balance >= 0 ? 'bg-teal-100 dark:bg-teal-900/70 text-teal-600 dark:text-teal-400' : 'bg-amber-100 dark:bg-amber-900/70 text-amber-600 dark:text-amber-400'} flex items-center justify-center">
-                                        <i data-lucide="scale" class="w-4 h-4"></i>
-                                    </div>
-                                </div>
-                                <div class="text-lg sm:text-xl font-black ${balance >= 0 ? 'text-slate-900 dark:text-white' : 'text-amber-600 dark:text-amber-400'}" dir="ltr" style="text-align: right;">
-                                    ${balance < 0 ? '-' : ''}${formatNumber(Math.abs(balance))} <span class="text-xs font-semibold text-slate-500">ریال</span>
-                                </div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" dir="ltr" style="text-align: right;">
-                                    معادل ${balance < 0 ? '-' : ''}${formatNumber(Math.floor(Math.abs(balance) / 10))} تومان
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- نوار پیشرفت کلی نسبت خرج به دخل -->
-                        <div class="pt-1 space-y-2">
-                            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                                <span>نسبت مصرف خرج به دخل این ماه</span>
-                                <span class="font-bold text-slate-700 dark:text-slate-200">
-                                    ${totalIncome > 0 ? `${pctText(Math.round((totalExpense / totalIncome) * 100))} از درآمد مصرف شده` : (totalExpense > 0 ? 'بدون ثبت دخل' : '۰٪')}
-                                </span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full rounded-full transition-all duration-500 ${balance < 0 ? 'bg-amber-500' : 'bg-gradient-to-l from-emerald-500 to-teal-500'}" style="width: ${ratioPercent}%"></div>
-                            </div>
-                        </div>
-                    </section>
 
                     <!-- بخش سوم: ۵ تراکنش آخر ثبت‌شده در این ماه -->
                     <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-soft p-5 sm:p-6 space-y-4">
