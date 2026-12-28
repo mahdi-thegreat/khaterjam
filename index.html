@@ -5320,18 +5320,9 @@
                 res.hasAmount = true; res.amountRial = cand.rial;
             }
 
-            // ۲) نوع تراکنش (دخل/خرج)
-            const allNorm = nt.filter(Boolean);
-            const hasIncomeWord = allNorm.some(t => SM_INCOME_WORDS.has(t));
-            const hasGive = allNorm.some(t => SM_GIVE_OBJ.has(t)) && allNorm.some(t => SM_GIVE_WORDS.has(t));
-            const hasExpHint = allNorm.some(t => SM_EXPENSE_HINT.has(t));
-            let type = null;
-            if ((hasIncomeWord || hasGive) && !hasExpHint) type = 'income';
-            else if (hasExpHint && !(hasIncomeWord && !hasExpHint)) type = 'expense';
-            const eff0 = type || activeFormType;
-            if (!type && eff0 === 'income' && smKeywordCategory(remTok.join(' '), 'expense') && !hasIncomeWord && !hasGive) type = 'expense';
-            const eff = type || activeFormType;
-            res.type = type;
+            // ۲) نوع تراکنش: دیگر خودکار تشخیص داده نمی‌شود؛ فقط همان نوعی که کاربر انتخاب کرده (دخل/خرج) ملاک است
+            const eff = activeFormType;
+            res.type = null;
 
             // ۳) سرفصل اعلام‌شده در انتها (مثلاً «... رفت و امد»)
             let declared = null;
@@ -5362,13 +5353,6 @@
             if (!cat) cat = smHistoryCategory(basis, eff, true);
             if (!cat) cat = smKeywordCategory(basis, eff);
             if (!cat) cat = smHistoryCategory(basis, eff, false);
-            // نوع را از روی سرفصل کلیدواژه‌ای دخل هم می‌توان فهمید
-            if (!res.type && !res.explicit) {
-                const incCat = smKeywordCategory(basis, 'income');
-                if (incCat && !hasExpHint && eff === 'expense' && !smKeywordCategory(basis, 'expense')) {
-                    res.type = 'income'; res.effType = 'income'; cat = incCat;
-                }
-            }
             res.effType = res.type || activeFormType;
             res.category = cat;
             // سرفصل باید متعلق به نوع تراکنش باشد
